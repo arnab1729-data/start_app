@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arnab Enterprise - Healthcare Billing Suite</title>
+
+  <style>
+    :root {
+      --primary-navy: #0b1f3a;
+      --primary-navy-light: #16345c;
+      --clinical-teal: #0f766e;
+      --accent-blue: #2563eb;
+      --accent-gold: #c6a15b;
+      --bg-app: #eef2f6;
+      --bg-canvas: #1e293b;
+      --surface: #ffffff;
+      --border-ui: #dbe2ea;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --success: #15803d;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+    }
+
+    .rupee { font-family: Arial, Helvetica, sans-serif !important; }
+
+    /* ==================== TOP TOAST NOTIFICATION ==================== */
+    #top-toast {
+      position: fixed;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10000;
+      background: linear-gradient(135deg, #065f46, #0f766e);
+      color: #ffffff;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(94, 234, 212, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 92vw;
+    }
+    #top-toast.show { top: 68px; }
+    #top-toast.error {
+      background: linear-gradient(135deg, #991b1b, #dc2626);
+      border-color: rgba(254, 202, 202, 0.45);
+    }
+    #top-toast button {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #top-toast button:hover { background: rgba(255, 255, 255, 0.32); }
+
+    /* ==================== TOP EXECUTIVE NAVBAR ==================== */
+    .sequence-nav {
+      height: 56px;
+      background: linear-gradient(90deg, #09192f 0%, #122c4f 100%);
+      border-bottom: 1px solid rgba(198, 161, 91, 0.35);
+      padding: 0 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 16px rgba(9, 25, 47, 0.18);
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 200;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 18px; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .nav-brand { display: flex; align-items: center; gap: 9px; color: #ffffff; text-decoration: none; }
+    .nav-brand-badge {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent-gold), #e0c080);
+      color: #09192f; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-brand-text { font-size: 14px; font-weight: 700; letter-spacing: 0.6px; }
+
+    .breadcrumb-trail { display: flex; align-items: center; gap: 5px; }
+    .breadcrumb-pill {
+      text-decoration: none; padding: 5px 11px; border-radius: 6px;
+      color: #cbd5e1; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px; font-weight: 600; transition: all 0.18s ease;
+    }
+    .breadcrumb-pill:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+    .breadcrumb-pill.active {
+      background: var(--accent-gold); color: #09192f;
+      border-color: var(--accent-gold);
+      box-shadow: 0 2px 8px rgba(198, 161, 91, 0.35);
+    }
+    .nav-divider { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.18); margin: 0 4px; }
+
+    .btn-link {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; padding: 7px 14px; font-size: 12px; font-weight: 600;
+      border-radius: 7px; cursor: pointer; border: none; transition: all 0.18s ease; white-space: nowrap;
+    }
+    .btn-navy { background: var(--primary-navy); color: #fff; }
+    .btn-navy:hover { background: var(--primary-navy-light); }
+    .btn-teal { background: var(--clinical-teal); color: #fff; }
+    .btn-teal:hover { background: #115e59; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #166534; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+    .btn-light:hover { background: #cbd5e1; }
+    .btn-gold { background: linear-gradient(135deg, #c6a15b, #dfb972); color: #09192f; font-weight: 700; }
+    .btn-gold:hover { filter: brightness(1.06); }
+
+    /* ==================== APP VIEWPORT ==================== */
+    #app-viewport {
+      margin-top: 56px;
+      height: calc(100vh - 56px);
+      width: 100vw;
+      position: relative;
+      overflow-y: auto;
+    }
+    .app-page { display: none; min-height: 100%; width: 100%; padding: 26px 22px 26px 22px; animation: fadeIn 0.18s ease-out; }
+    .app-page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* PAGE 1: SPLASH */
+    #page-1 {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.18), transparent 40%),
+                  radial-gradient(circle at 80% 80%, rgba(198, 161, 91, 0.16), transparent 45%),
+                  linear-gradient(145deg, #061222 0%, #0d2342 55%, #07162b 100%);
+      color: #ffffff;
+      text-align: center;
+    }
+    #page-1.active { display: flex; }
+    .entrance-card {
+      border: 1px solid rgba(198, 161, 91, 0.45); padding: 46px 54px; border-radius: 16px;
+      background: rgba(11, 31, 58, 0.72); backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); max-width: 560px; width: 92%;
+    }
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(15, 118, 110, 0.22); border: 1px solid rgba(45, 212, 191, 0.35);
+      color: #5eead4; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 20px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf; box-shadow: 0 0 8px #2dd4bf; }
+
+    .welcome-credit {
+      position: absolute;
+      bottom: 20px;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: rgba(203, 213, 225, 0.85);
+      letter-spacing: 0.6px;
+    }
+    .welcome-credit strong { color: #e0c080; font-weight: 700; }
+
+    /* PAGE 2: PROFILE */
+    .brand-hero-card {
+      background: #ffffff; border: 1px solid var(--border-ui); border-top: 5px solid var(--primary-navy);
+      padding: 36px 40px; border-radius: 14px; max-width: 680px; margin: 20px auto;
+      text-align: center; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    .profile-meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 22px 0 26px 0; text-align: left; }
+    .profile-meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; }
+    .profile-meta-box small { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px; }
+    .profile-meta-box span { font-size: 13px; font-weight: 600; color: var(--primary-navy); }
+
+    /* PAGE 3: DASHBOARD */
+    .dashboard-wrap { max-width: 1060px; margin: 0 auto; }
+    .dash-banner {
+      background: linear-gradient(120deg, #0b1f3a 0%, #173a66 100%); color: #ffffff;
+      border-radius: 14px; padding: 24px 28px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 10px 26px rgba(11, 31, 58, 0.15);
+    }
+    .dash-banner h2 { font-size: 21px; font-weight: 700; margin-bottom: 4px; }
+    .dash-banner p { font-size: 12.5px; color: #cbd5e1; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; }
+    .module-card-link {
+      display: flex; flex-direction: column; justify-content: space-between; text-decoration: none;
+      background: #ffffff; border: 1px solid var(--border-ui); border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: all 0.2s ease; position: relative; overflow: hidden;
+    }
+    .module-card-link::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--primary-navy); }
+    .module-card-link.live::before { background: linear-gradient(90deg, var(--clinical-teal), var(--accent-blue)); }
+    .module-card-link:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.09); border-color: #94a3b8; }
+    .module-icon { width: 38px; height: 38px; border-radius: 9px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 12px; }
+    .module-card-link h3 { font-size: 15px; color: var(--primary-navy); margin-bottom: 6px; font-weight: 700; }
+    .module-card-link p { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .live-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; font-size: 11px; font-weight: 700; color: var(--clinical-teal); }
+    .soon-badge { display: inline-block; margin-top: 14px; font-size: 10.5px; font-weight: 600; color: #94a3b8; }
+
+    /* PAGES 4, 6, 7, 8: TABLES */
+    .hosp-section { max-width: 1120px; margin: 0 auto; }
+    .toolbar-card {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: #ffffff; padding: 14px 18px; border-radius: 12px;
+      border: 1px solid var(--border-ui); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); margin-bottom: 16px;
+    }
+    .toolbar-card select, .toolbar-card input {
+      padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; outline: none; background: #f8fafc; transition: all 0.15s;
+    }
+
+    .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    .summary-card {
+      background: #ffffff; border: 1px solid var(--border-ui); border-left: 4px solid var(--primary-navy);
+      border-radius: 10px; padding: 14px 18px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .summary-card small { font-size: 11px; color: var(--text-muted); font-weight: 700; letter-spacing: 0.4px; }
+    .summary-card div { font-size: 21px; font-weight: 800; color: var(--primary-navy); margin-top: 4px; }
+
+    .table-card { background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-ui); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th { background: #0b1f3a; color: #f8fafc; padding: 11px 14px; text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    table.data-table td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+    table.data-table tbody tr:hover { background-color: #f8fafc; }
+    .inv-no-cell { font-weight: 700; color: var(--primary-navy); }
+
+    .tax-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .tax-pill.inclusive { background: #e0f2fe; color: #0369a1; }
+    .tax-pill.off { background: #f1f5f9; color: #475569; }
+    .tax-pill.separate { background: #dcfce7; color: #15803d; }
+
+    /* ==================== PAGE 5: SIDE-BY-SIDE STUDIO ==================== */
+    #page-5 { padding: 0; height: calc(100vh - 56px); overflow: hidden; }
+    .workspace-split { display: grid; grid-template-columns: 470px 1fr; height: 100%; width: 100%; overflow: hidden; }
+    .editor-pane { background: #f8fafc; border-right: 1px solid var(--border-ui); display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .editor-scroll { flex: 1; overflow-y: auto; padding: 14px 16px 24px 16px; }
+    .editor-card { background: #ffffff; border: 1px solid var(--border-ui); border-radius: 10px; padding: 13px 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); }
+    .editor-card-title {
+      font-size: 11px; font-weight: 800; color: var(--primary-navy); text-transform: uppercase; letter-spacing: 0.7px;
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px;
+    }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 10.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: inherit;
+      color: var(--text-main); background: #ffffff; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-group textarea { resize: vertical; min-height: 76px; line-height: 1.45; }
+
+    /* OFFICIAL INPUT GLOW & ACTIVE SWITCH COLORS */
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus,
+    .item-card input:focus,
+    .item-card select:focus,
+    .toolbar-card input:focus,
+    .toolbar-card select:focus {
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2), 0 0 12px rgba(37, 99, 235, 0.22) !important;
+      background-color: #ffffff;
+    }
+
+    .seg-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #e2e8f0; padding: 4px; border-radius: 8px; margin-bottom: 10px; }
+    .seg-btn { border: none; background: transparent; padding: 7px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer; transition: all 0.18s ease; }
+    .seg-btn:hover { color: var(--primary-navy); }
+    .seg-btn.active[data-mode="inclusive"] { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #fff; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35); }
+    .seg-btn.active[data-mode="off"] { background: linear-gradient(135deg, #dc2626, #b91c1c) !important; color: #fff; box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35); }
+    .seg-btn.active[data-mode="separate"] { background: linear-gradient(135deg, #0f766e, #0d9488) !important; color: #fff; box-shadow: 0 3px 10px rgba(15, 118, 110, 0.35); }
+    .seg-btn.active[data-party="patient"] { background: linear-gradient(135deg, #0f766e, #0d9488) !important; color: #fff; box-shadow: 0 3px 10px rgba(15, 118, 110, 0.35); }
+    .seg-btn.active[data-party="manual"] { background: linear-gradient(135deg, #d97706, #b45309) !important; color: #fff; box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35); }
+    .seg-btn.active[data-party="blank"] { background: linear-gradient(135deg, #475569, #334155) !important; color: #fff; box-shadow: 0 3px 10px rgba(71, 85, 105, 0.35); }
+
+    .inv-mode-badge {
+      padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 800; cursor: pointer;
+      border: 1px solid #cbd5e1; background: #e2e8f0; color: #334155; transition: all 0.15s;
+    }
+    .inv-mode-badge.auto { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .inv-mode-badge.manual { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+
+    .gst-rate-box { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 9px 10px; margin-bottom: 10px; display: none; align-items: center; justify-content: space-between; }
+    .gst-rate-box.visible { display: flex; }
+    .gst-rate-pills { display: flex; gap: 6px; }
+    .rate-pill { padding: 5px 13px; border-radius: 6px; border: 1px solid #0f766e; background: #ffffff; color: #0f766e; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .rate-pill.active { background: #0f766e; color: #ffffff; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.3); }
+
+    .item-card { background: #f8fafc; border: 1px solid #dbe2ea; border-radius: 8px; padding: 9px; margin-bottom: 8px; }
+    .item-card-top { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .item-num { font-size: 11px; font-weight: 800; color: var(--primary-navy); width: 20px; flex-shrink: 0; }
+    .item-card input, .item-card select {
+      padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;
+      background: #ffffff; width: 100%; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .item-card select { padding: 6px 4px; }
+    .item-card-bottom { display: grid; grid-template-columns: 1.05fr 0.75fr 1fr 1.25fr; gap: 6px; align-items: start; }
+    .item-card-bottom label { display: block; font-size: 9.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; }
+
+    .editor-footer { background: #ffffff; border-top: 1px solid var(--border-ui); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.05); }
+    .live-total-box small { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .live-total-box strong { font-size: 19px; font-weight: 800; color: var(--primary-navy); }
+
+    .preview-pane {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 18px 18px; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .preview-toolbar {
+      height: 42px; background: rgba(15, 23, 42, 0.85); border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0 18px; display: flex; align-items: center; justify-content: space-between; color: #cbd5e1; font-size: 11.5px; font-weight: 600; flex-shrink: 0;
+    }
+    .zoom-controls { display: flex; align-items: center; gap: 6px; }
+    .zoom-btn { background: rgba(255, 255, 255, 0.1); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 5px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .zoom-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .preview-stage { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 20px; }
+    #preview-scale-wrap { transform-origin: top center; transition: transform 0.12s ease-out; }
+
+    /* ==================== OFFICIAL A4 PRINT SHEET ==================== */
+    .invoice-container {
+      width: 196mm; height: 277mm; background: #ffffff; border: 2px solid #000000;
+      display: flex; flex-direction: column; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      position: relative; overflow: hidden; color: #000000;
+    }
+    .header-box { text-align: center; padding: 10px 16px 8px 16px; border-bottom: 1.8px solid #000000; background: #ffffff; position: relative; }
+    .copy-type-label {
+      position: absolute; top: 6px; right: 10px; font-family: 'Times New Roman', Times, serif !important;
+      font-size: 9.5px; font-weight: bold; color: #000000; letter-spacing: 0.5px; border: 1px solid #000000; padding: 1px 6px;
+    }
+    .company-title { font-family: 'Algerian', 'Times New Roman', serif !important; font-size: 33px; font-weight: normal; letter-spacing: 2px; color: #000000; margin-bottom: 2px; line-height: 1.1; }
+    .header-box .company-sub, .header-box .company-address, .header-box .tax-badge { font-family: 'Times New Roman', Times, serif !important; }
+    .company-sub { font-size: 12px; font-weight: bold; color: #000000; letter-spacing: 0.7px; margin-bottom: 3px; }
+    .company-address { font-size: 12px; color: #000000; line-height: 1.38; }
+    .tax-badge-wrap { margin-top: 6px; }
+    .tax-badge {
+      display: inline-block; border: 2px solid #000000; background-color: #e5e7eb !important;
+      color: #000000; font-size: 14.5px; font-weight: 800; padding: 2px 34px; letter-spacing: 2.2px;
+    }
+
+    .meta-box, .meta-box *, .goods-wrapper, .goods-wrapper *, .calc-box, .calc-box *, .bottom-info-box, .bottom-info-box * {
+      font-family: 'Cambria Math', 'Cambria', Georgia, serif !important;
+    }
+
+    .meta-box { display: grid; grid-template-columns: 52% 48%; border-bottom: 1.5px solid #000000; min-height: 112px; }
+    .patient-col { padding: 8px 10px; border-right: 1.5px solid #000000; font-size: 12.2px; line-height: 1.46; color: #000000; }
+    .meta-line-item { display: flex; margin-bottom: 2px; }
+    .meta-line-item .lbl { font-weight: bold; color: #000000; width: 118px; flex-shrink: 0; }
+    .manual-details-out { white-space: pre-wrap; word-break: break-word; margin-top: 2px; font-size: 12px; line-height: 1.45; }
+    .meta-numbers-col { font-size: 11.5px; display: flex; flex-direction: column; color: #000000; }
+    .meta-row { display: grid; grid-template-columns: 60% 40%; border-bottom: 1.2px solid #000000; flex: 1; min-height: 27px; align-items: center; }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-cell { padding: 2px 6px; display: flex; align-items: center; height: 100%; overflow: hidden; }
+    .meta-cell.border-r { border-right: 1.2px solid #000000; }
+    .meta-cell .field-lbl { font-weight: bold; color: #000000; margin-right: 4px; white-space: nowrap; }
+
+    .goods-wrapper { flex: 1; display: flex; flex-direction: column; border-bottom: 1.5px solid #000000; }
+    table.goods-table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.2px; table-layout: fixed; color: #000000; }
+    table.goods-table thead tr,
+    table.goods-table thead th { background-color: #e5e7eb !important; color: #000000 !important; font-weight: 800 !important; }
+    table.goods-table th { border-right: 1.2px solid #000000; border-bottom: 1.4px solid #000000; text-align: center; padding: 5px 2px; white-space: nowrap; font-size: 11.2px; }
+    table.goods-table th.sub-th { font-size: 10.2px; padding: 2.5px 0; }
+    table.goods-table thead tr:first-child th:nth-child(2), table.goods-table tbody td:nth-child(2) { border-right: 1.5px solid #000000; }
+    table.goods-table th:last-child { border-right: none; }
+    table.goods-table td { padding: 6px 4px; border-right: 1.2px solid #000000; vertical-align: top; font-size: 12.2px; overflow-wrap: break-word; }
+    table.goods-table td:last-child { border-right: none; }
+
+    .calc-box { display: grid; grid-template-columns: 52% 48%; border-bottom: 1.5px solid #000000; color: #000000; }
+    .tax-breakdown-col { padding: 8px 10px; border-right: 1.5px solid #000000; font-size: 11.8px; display: flex; flex-direction: column; justify-content: space-between; }
+    .totals-col { font-size: 12.5px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 4.5px 10px; border-bottom: 1.2px solid #000000; }
+    .totals-row.grand-total { background-color: #e5e7eb !important; color: #000000; font-size: 15px; font-weight: 800; border-top: 1.8px solid #000000; border-bottom: none; padding: 6px 10px; }
+
+    .bottom-info-box { display: grid; grid-template-columns: 52% 48%; font-size: 11.4px; background-color: #ffffff; color: #000000; }
+    .company-bank-merged { padding: 8px 10px; border-right: 1.5px solid #000000; line-height: 1.42; }
+    .company-bank-merged h4 {
+      font-size: 12px; font-weight: 800; color: #000000; background-color: #e5e7eb !important;
+      border-bottom: 1.4px solid #000000; display: inline-block; margin-bottom: 4px; padding: 2px 6px;
+    }
+    .terms-block { border-top: 1.2px solid #000000; margin-top: 6px; padding-top: 5px; font-size: 11px; line-height: 1.42; color: #000000; }
+    .terms-block ol { margin-left: 18px; margin-top: 2px; }
+    .signature-container { padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+    .stamp-zone { height: 92px; }
+    .sign-line { display: inline-block; border-top: 1.4px solid #000000; width: 180px; text-align: center; padding-top: 4px; font-weight: bold; color: #000000; font-size: 12px; margin-left: auto; }
+
+    /* ==================== DARK THEME ==================== */
+    body.dark-mode {
+      --bg-app: #0f172a;
+      --surface: #1e293b;
+      --border-ui: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    body.dark-mode .editor-pane,
+    body.dark-mode .toolbar-card,
+    body.dark-mode .editor-card,
+    body.dark-mode .editor-footer,
+    body.dark-mode .summary-card,
+    body.dark-mode .table-card,
+    body.dark-mode .module-card-link,
+    body.dark-mode .brand-hero-card,
+    body.dark-mode .profile-meta-box {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .brand-hero-card .company-title,
+    body.dark-mode .brand-hero-card .company-sub { color: #f8fafc !important; }
+    body.dark-mode .item-card { background: #0f172a !important; border-color: #334155 !important; }
+    body.dark-mode .item-num { color: #38bdf8 !important; }
+    body.dark-mode .editor-card-title,
+    body.dark-mode .module-card-link h3,
+    body.dark-mode .summary-card div,
+    body.dark-mode .live-total-box strong,
+    body.dark-mode .profile-meta-box span,
+    body.dark-mode .toolbar-card label,
+    body.dark-mode .toolbar-card strong,
+    body.dark-mode .inv-no-cell { color: #f8fafc !important; }
+    body.dark-mode .form-group label,
+    body.dark-mode .item-card-bottom label { color: #cbd5e1 !important; }
+    body.dark-mode .form-group input,
+    body.dark-mode .form-group select,
+    body.dark-mode .form-group textarea,
+    body.dark-mode .item-card input,
+    body.dark-mode .item-card select,
+    body.dark-mode .toolbar-card input,
+    body.dark-mode .toolbar-card select {
+      background: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode .form-group input:focus,
+    body.dark-mode .form-group select:focus,
+    body.dark-mode .form-group textarea:focus,
+    body.dark-mode .item-card input:focus,
+    body.dark-mode .item-card select:focus,
+    body.dark-mode .toolbar-card input:focus,
+    body.dark-mode .toolbar-card select:focus {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), 0 0 12px rgba(56, 189, 248, 0.25) !important;
+    }
+    body.dark-mode table.data-table td { border-bottom-color: #334155 !important; color: #e2e8f0 !important; }
+    body.dark-mode table.data-table tbody tr:hover { background-color: #0f172a !important; }
+    body.dark-mode .seg-switch { background: #0f172a !important; }
+    body.dark-mode .seg-btn { color: #94a3b8; }
+    body.dark-mode .gst-rate-box { background: #0f292a; border-color: #115e59; }
+    body.dark-mode .gst-rate-box span { color: #5eead4 !important; }
+
+/* ==================== BALANCED PUNCH-SAFE A4 PRINT (NO DATE/LINK) ==================== */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    @media print {
+      *, *::before, *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .sequence-nav, #top-nav, #top-toast, #update-modal, .editor-pane, .preview-toolbar, #nav-actions {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      html {
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      body {
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 10mm 11mm 10mm 15mm !important; /* Top 10mm | Right 11mm | Bottom 10mm | Left 15mm */
+        box-sizing: border-box !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #app-viewport, #page-5, .workspace-split, .preview-pane, .preview-stage, #preview-scale-wrap {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        transform: none !important;
+      }
+      .app-page { display: none !important; }
+      #page-5 { display: block !important; }
+      .invoice-container {
+        width: 100% !important;
+        height: 274mm !important;
+        margin: 0 !important;
+        border: 2px solid #000000 !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP TOAST POPUP -->
+  <div id="top-toast">
+    <span id="top-toast-msg"></span>
+    <button type="button" onclick="hideToast()">✕</button>
+  </div>
+
+  <!-- TOP EXECUTIVE NAVIGATION -->
+  <div class="sequence-nav" id="top-nav" style="display: none;">
+    <div class="nav-left">
+      <a href="#page-3" class="nav-brand">
+        <div class="nav-brand-badge">AE</div>
+        <div class="nav-brand-text">ARNAB ENTERPRISE</div>
+      </a>
+      <div class="breadcrumb-trail">
+        <a href="#page-1" class="breadcrumb-pill" id="crumb-1">Welcome</a>
+        <a href="#page-2" class="breadcrumb-pill" id="crumb-2">Profile</a>
+        <a href="#page-3" class="breadcrumb-pill" id="crumb-3">Dashboard</a>
+        <a href="#page-4" class="breadcrumb-pill" id="crumb-4">Bills Log</a>
+        <a href="#page-5" class="breadcrumb-pill" id="crumb-5">Invoice Studio</a>
+        <div class="nav-divider"></div>
+        <a href="#page-6" class="breadcrumb-pill" id="crumb-6">Ledger</a>
+        <a href="#page-7" class="breadcrumb-pill" id="crumb-7">Stock</a>
+        <a href="#page-8" class="breadcrumb-pill" id="crumb-8">GST Bills</a>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button type="button" id="theme_toggle_btn" class="btn-link btn-secondary" onclick="toggleTheme()">🌙 Dark</button>
+      <div id="nav-actions" style="display: flex; gap: 8px; align-items: center;"></div>
+    </div>
+  </div>
+
+  <!-- VIEWPORT -->
+  <div id="app-viewport">
+
+    <!-- PAGE 1: WELCOME -->
+    <div id="page-1" class="app-page active">
+      <div class="entrance-card">
+        <div class="status-chip"><span class="status-dot"></span> OFFLINE BILLING &amp; INVENTORY SUITE</div>
+        <h1 style="font-family: 'Algerian', serif; font-size: 38px; font-weight: normal; letter-spacing: 2.5px; margin-bottom: 8px;">ARNAB ENTERPRISE</h1>
+        <p style="color: var(--accent-gold); font-size: 12.5px; margin-bottom: 30px; font-weight: 700; letter-spacing: 1.5px;">SURGICAL INSTRUMENTS &amp; IMPLANT MANAGEMENT</p>
+        <a href="#page-3" class="btn-link btn-gold" style="padding: 12px 34px; font-size: 13.5px; border-radius: 9px;">Launch Billing Suite →</a>
+        <div style="margin-top: 14px;">
+          <a href="#page-2" style="color: #94a3b8; font-size: 11.5px; text-decoration: none;">View Firm Profile &amp; Tax Details</a>
+        </div>
+      </div>
+      <div class="welcome-credit">Designed &amp; Developed by <strong>Arnab Mondal</strong></div>
+    </div>
+
+    <!-- PAGE 2: PROFILE -->
+    <div id="page-2" class="app-page">
+      <div class="brand-hero-card">
+        <h1 class="company-title" style="font-size: 34px;">ARNAB ENTERPRISE</h1>
+        <p class="company-sub" style="font-size: 12px; margin: 6px 0 4px 0; font-family: 'Times New Roman', serif; color: #334155;">Surgical Instrument, Implant Suppliers &amp; General Order Supplier</p>
+        <p style="font-size: 12.5px; color: var(--text-muted);">22/2 Banerjee Para Road, Behala, Kolkata - 700060</p>
+        <div class="profile-meta-grid">
+          <div class="profile-meta-box"><small>GSTIN Number</small><span>19AJJPM8216CIZ6</span></div>
+          <div class="profile-meta-box"><small>PAN Number</small><span>AJJPM8216C</span></div>
+          <div class="profile-meta-box"><small>Bank &amp; Account</small><span>PNB • 0717050009201</span></div>
+          <div class="profile-meta-box"><small>IFSC Code</small><span>PUNB0071720</span></div>
+          <div class="profile-meta-box"><small>Contact Phone</small><span>+91 9331048508 / 9836221417</span></div>
+          <div class="profile-meta-box"><small>Official Email</small><span>enterprisearnav@gmail.com</span></div>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 10px;">
+          <a href="#page-1" class="btn-link btn-light">← Welcome</a>
+          <a href="#page-3" class="btn-link btn-navy">Open Dashboard →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: DASHBOARD -->
+    <div id="page-3" class="app-page">
+      <div class="dashboard-wrap">
+        <div class="dash-banner">
+          <div>
+            <h2>Arnab Enterprise Control Center</h2>
+            <p>Multi-Hospital Tax Invoicing, All GST Bills Register, Auto Ledger &amp; Implant Inventory</p>
+          </div>
+          <a href="#page-5" class="btn-link btn-gold" onclick="createNewInvoice()">+ Create Instant Invoice</a>
+        </div>
+        <div class="dashboard-grid">
+          <a href="#page-4" class="module-card-link live">
+            <div><div class="module-icon">🧾</div><h3>1. Tax Invoice Bill</h3><p>Hospital-wise billing log, add/edit/delete hospitals &amp; print A4 bills.</p></div>
+            <span class="live-badge">● Open Billing Log →</span>
+          </a>
+          <a href="#page-8" class="module-card-link live">
+            <div><div class="module-icon">📑</div><h3>2. All GST Bills Register</h3><p>All hospitals' tax invoices in one unified list with GST filters &amp; tax totals.</p></div>
+            <span class="live-badge">● Open GST Bills →</span>
+          </a>
+          <a href="#page-6" class="module-card-link live">
+            <div><div class="module-icon">📒</div><h3>3. Hospital Ledger</h3><p>Auto-synced debit/credit hospital accounts, payments, and pending dues.</p></div>
+            <span class="live-badge">● Open Ledger →</span>
+          </a>
+          <a href="#page-7" class="module-card-link live">
+            <div><div class="module-icon">📦</div><h3>4. Stock Records</h3><p>Real-time surgical implant stock, automatically deducted on every saved bill.</p></div>
+            <span class="live-badge">● Open Inventory →</span>
+          </a>
+          <a href="#page-2" class="module-card-link live">
+            <div><div class="module-icon">🏛️</div><h3>5. Account &amp; Firm Profile</h3><p>Registered GSTIN, PAN, Punjab National Bank account, and contact records.</p></div>
+            <span class="live-badge">● View Profile →</span>
+          </a>
+          <a href="javascript:showToast('Sticker Bill module coming in next update!', false)" class="module-card-link">
+            <div><div class="module-icon">🏷️</div><h3>6. Sticker Bill</h3><p>Generate OT tray stickers, UDI barcode labels, and consignment markers.</p></div>
+            <span class="soon-badge">Planned Module</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4: BILLS LOG -->
+    <div id="page-4" class="app-page">
+      <div class="hosp-section">
+        <div class="toolbar-card">
+          <label style="font-weight: 700; font-size: 12.5px; color: var(--primary-navy);">Hospital:</label>
+          <select id="select_hospital" onchange="changeHospital(this.value)" style="font-weight: 600; min-width: 240px;"></select>
+          <button type="button" class="btn-link btn-navy" onclick="openAddHospitalPrompt()">+ Add Hospital</button>
+          <button type="button" class="btn-link btn-teal" onclick="openEditHospitalPrompt()">✎ Edit Hospital</button>
+          <button type="button" class="btn-link btn-danger" onclick="deleteSelectedHospital()">🗑 Delete</button>
+        </div>
+        <div class="toolbar-card">
+          <input type="text" id="bill_search" placeholder="🔍 Search party / patient or invoice no..." oninput="renderHospitalInvoiceLog()" style="flex: 1; min-width: 220px;" />
+          <a href="#page-6" class="btn-link btn-light">📒 View Ledger</a>
+          <a href="#page-5" class="btn-link btn-teal" onclick="createNewInvoice()">+ New Invoice</a>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">SR.</th>
+                <th>Date</th>
+                <th>Invoice No.</th>
+                <th>Party / Patient</th>
+                <th>Total Amount</th>
+                <th>GST Mode</th>
+                <th style="width: 195px; text-align: center;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="hospital-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 5: SIDE-BY-SIDE HIGH-FI INVOICE STUDIO -->
+    <div id="page-5" class="app-page">
+      <div class="workspace-split">
+        <div class="editor-pane">
+          <div class="editor-scroll">
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>1. Invoice, Challan, Order &amp; Supply</span><span style="font-size: 10px; color: var(--clinical-teal);">LIVE SYNC</span></div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>Invoice No.</span>
+                    <button type="button" id="inv_mode_btn" class="inv-mode-badge auto" onclick="toggleInvoiceNoMode()">AUTO +1</button>
+                  </label>
+                  <input type="text" id="in_invNo" oninput="renderInvoice()" />
+                </div>
+                <div class="form-group"><label>Invoice Date</label><input type="text" id="in_date" placeholder="DD/MM/YYYY" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Challan No.</label><input type="text" id="in_challanNo" placeholder="Optional" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Challan Date</label><input type="text" id="in_challanDate" placeholder="DD/MM/YYYY" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Order No.</label><input type="text" id="in_orderNo" placeholder="Optional" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Order Date</label><input type="text" id="in_orderDate" placeholder="DD/MM/YYYY" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Place of Supply</label><input type="text" id="in_pos" placeholder="Optional" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Place of Supply Date</label><input type="text" id="in_posDate" placeholder="DD/MM/YYYY" oninput="renderInvoice()" /></div>
+                <div class="form-group full">
+                  <label>Copy Label</label>
+                  <select id="in_copyType" onchange="renderInvoice()">
+                    <option value="ORIGINAL FOR RECIPIENT" selected>ORIGINAL FOR RECIPIENT</option>
+                    <option value="DUPLICATE FOR SUPPLIER">DUPLICATE FOR SUPPLIER</option>
+                    <option value="TRIPLICATE FOR ACCOUNTS">TRIPLICATE FOR ACCOUNTS</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>2. Bill To / Patient Details</span><span style="font-size: 10px; color: #64748b;">OPTIONAL</span></div>
+              <div class="seg-switch">
+                <button type="button" class="seg-btn active" data-party="patient" onclick="setPartyMode('patient')">Patient Format</button>
+                <button type="button" class="seg-btn" data-party="manual" onclick="setPartyMode('manual')">Manual Setup</button>
+                <button type="button" class="seg-btn" data-party="blank" onclick="setPartyMode('blank')">Blank</button>
+              </div>
+              <div id="party_patient_box">
+                <div class="form-grid-2">
+                  <div class="form-group full"><label>Patient Name (Optional)</label><input type="text" id="in_patient" placeholder="e.g. SHAKTI DHAR UPADHAYA" oninput="renderInvoice()" /></div>
+                  <div class="form-group"><label>Admission No.</label><input type="text" id="in_admission" placeholder="IPD/2026-27/..." oninput="renderInvoice()" /></div>
+                  <div class="form-group"><label>Bed No.</label><input type="text" id="in_bed" placeholder="302" oninput="renderInvoice()" /></div>
+                  <div class="form-group full"><label>Admitted In (Hospital)</label><input type="text" id="in_hospital" oninput="renderInvoice()" /></div>
+                  <div class="form-group full"><label>Under Doctor(s)</label><input type="text" id="in_doctor" placeholder="DR. M. A. KASEM" oninput="renderInvoice()" /></div>
+                </div>
+              </div>
+              <div id="party_manual_box" style="display: none;">
+                <div class="form-grid-2">
+                  <div class="form-group full"><label>To / Party Name (Optional)</label><input type="text" id="in_partyManualName" placeholder="e.g. Hospital / Buyer / Party Name" oninput="renderInvoice()" /></div>
+                  <div class="form-group full"><label>Custom Details</label><textarea id="in_manualDetails" placeholder="Type any custom lines here..." oninput="renderInvoice()"></textarea></div>
+                </div>
+              </div>
+              <div id="party_blank_box" style="display: none; font-size: 11.5px; color: #64748b; padding: 6px 2px;">"To," section will stay cleanly blank on the printed invoice.</div>
+            </div>
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>3. GST Mode &amp; HSN Settings</span></div>
+              <div class="seg-switch">
+                <button type="button" class="seg-btn active" data-mode="inclusive" onclick="setTaxMode('inclusive')">Including GST</button>
+                <button type="button" class="seg-btn" data-mode="off" onclick="setTaxMode('off')">GST Off</button>
+                <button type="button" class="seg-btn" data-mode="separate" onclick="setTaxMode('separate')">Separate GST</button>
+              </div>
+              <div class="gst-rate-box" id="gst_rate_box">
+                <span style="font-size: 11.5px; font-weight: 700; color: #0f766e;">Select GST Rate:</span>
+                <div class="gst-rate-pills">
+                  <button type="button" class="rate-pill" data-rate="5" onclick="setGstRate(5)">5%</button>
+                  <button type="button" class="rate-pill" data-rate="12" onclick="setGstRate(12)">12%</button>
+                  <button type="button" class="rate-pill active" data-rate="18" onclick="setGstRate(18)">18%</button>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group"><label>Default Footer HSN Code</label><input type="text" id="in_defaultHsn" value="9954" oninput="renderInvoice()" /></div>
+                <div class="form-group"><label>Additional HSN(s)</label><input type="text" id="in_extraHsn" placeholder="e.g. 9021, 9018" oninput="renderInvoice()" /></div>
+                <div class="form-group full"><label>Less / Discount (<span class="rupee">₹</span>)</label><input type="number" id="in_discount" value="0" min="0" oninput="renderInvoice()" /></div>
+              </div>
+            </div>
+
+            <div class="editor-card">
+              <div class="editor-card-title">
+                <span>4. Goods &amp; Implants</span>
+                <button type="button" class="btn-link btn-teal" style="padding: 4px 10px; font-size: 11px;" onclick="addNewItemRow()">+ Add Item</button>
+              </div>
+              <div id="item_input_container"></div>
+            </div>
+
+          </div>
+          <div class="editor-footer">
+            <div class="live-total-box"><small>Grand Total</small><strong id="editor_grand_total"><span class="rupee">₹</span>0.00</strong></div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn-link btn-success" onclick="saveActiveInvoice()">💾 Save Bill</button>
+              <button type="button" class="btn-link btn-navy" onclick="window.print()">🖨️ Print A4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-pane">
+          <div class="preview-toolbar">
+            <span>📄 LIVE A4 PORTRAIT PRINT PREVIEW — Punch-Safe Balanced Layout</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" onclick="adjustZoom(-0.08)">−</button>
+              <button type="button" class="zoom-btn" id="zoom_label" onclick="fitPreview()">Auto Fit</button>
+              <button type="button" class="zoom-btn" onclick="adjustZoom(0.08)">+</button>
+            </div>
+          </div>
+          <div class="preview-stage" id="preview-stage">
+            <div id="preview-scale-wrap">
+              <div class="invoice-container">
+                <div class="header-box">
+                  <div class="copy-type-label" id="out_copyType">ORIGINAL FOR RECIPIENT</div>
+                  <div class="company-title">ARNAB ENTERPRISE</div>
+                  <div class="company-sub">SURGICAL INSTRUMENT, IMPLANT SUPPLIERS &amp; GENERAL ORDER SUPPLIER</div>
+                  <div class="company-address">22/2 Banerjee Para Road, Behala, Kolkata - 700060<br/>Mobile No.: 9331048508 / 9836221417 &nbsp;|&nbsp; E-mail: enterprisearnav@gmail.com</div>
+                  <div class="tax-badge-wrap"><span class="tax-badge">TAX INVOICE</span></div>
+                </div>
+                <div class="meta-box">
+                  <div class="patient-col" id="out_party_col"></div>
+                  <div class="meta-numbers-col">
+                    <div class="meta-row">
+                      <div class="meta-cell border-r"><span class="field-lbl">Invoice No.:</span> <span id="out_invNo" style="font-weight: bold;"></span></div>
+                      <div class="meta-cell"><span class="field-lbl">Date:</span> <span id="out_date"></span></div>
+                    </div>
+                    <div class="meta-row">
+                      <div class="meta-cell border-r"><span class="field-lbl">Challan No.:</span> <span id="out_challanNo"></span></div>
+                      <div class="meta-cell"><span class="field-lbl">Date:</span> <span id="out_challanDate"></span></div>
+                    </div>
+                    <div class="meta-row">
+                      <div class="meta-cell border-r"><span class="field-lbl">Order No.:</span> <span id="out_orderNo"></span></div>
+                      <div class="meta-cell"><span class="field-lbl">Date:</span> <span id="out_orderDate"></span></div>
+                    </div>
+                    <div class="meta-row">
+                      <div class="meta-cell border-r"><span class="field-lbl">Place of Supply:</span> <span id="out_pos"></span></div>
+                      <div class="meta-cell"><span class="field-lbl">Date:</span> <span id="out_posDate"></span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="goods-wrapper">
+                  <table class="goods-table">
+                    <colgroup>
+                      <col style="width: 6%;" /><col style="width: 46%;" /><col style="width: 8%;" /><col style="width: 9%;" />
+                      <col style="width: 11%;" /><col style="width: 4%;" /><col style="width: 12%;" /><col style="width: 4%;" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th rowspan="2">SR.</th><th rowspan="2">DESCRIPTION OF GOODS</th><th rowspan="2">HSN</th><th rowspan="2">QTY</th>
+                        <th colspan="2">RATE</th><th colspan="2">AMOUNT</th>
+                      </tr>
+                      <tr><th class="sub-th">RS.</th><th class="sub-th">P.</th><th class="sub-th">RS.</th><th class="sub-th">P.</th></tr>
+                    </thead>
+                    <tbody id="out_tbody"></tbody>
+                  </table>
+                </div>
+                <div class="calc-box">
+                  <div class="tax-breakdown-col">
+                    <div>
+                      <div style="font-weight: bold; font-size: 10.5px; text-transform: uppercase;">SUBJECT TO KOLKATA JURISDICTION</div>
+                      <div style="font-weight: bold; margin-bottom: 5px; font-size: 11.5px;">HSN CODE: <span id="out_hsnSummary">9954</span></div>
+                      <div id="out_inclusive_note" style="font-size: 11.5px; font-weight: bold; margin-top: 6px;">* All prices are inclusive of applicable G.S.T.</div>
+                      <table id="out_tax_table" style="width: 100%; line-height: 1.4; font-size: 11.5px; display: none;">
+                        <tr><td>Taxable Amount:</td><td id="out_taxable" style="text-align: right; font-weight: bold;">0.00</td></tr>
+                        <tr><td><span id="lbl_cgst">C.G.S.T. Rate (9.0%):</span></td><td id="out_cgst" style="text-align: right; font-weight: bold;">0.00</td></tr>
+                        <tr><td><span id="lbl_sgst">S.G.S.T. Rate (9.0%):</span></td><td id="out_sgst" style="text-align: right; font-weight: bold;">0.00</td></tr>
+                        <tr><td><span id="lbl_total_tax">Total Tax (G.S.T. 18%):</span></td><td id="out_tax" style="text-align: right; font-weight: bold;">0.00</td></tr>
+                      </table>
+                    </div>
+                    <div style="margin-top: 6px; border-top: 1.2px solid #000000; padding-top: 4px; font-weight: bold; font-size: 11.5px;">Amount in Words: <span id="out_words"></span></div>
+                  </div>
+                  <div class="totals-col">
+                    <div class="totals-row"><span id="lbl_gross">TOTAL <span id="lbl_inclusive_tag">(INCLUDING G.S.T)</span></span><span style="font-weight: bold;" id="out_gross">0.00</span></div>
+                    <div class="totals-row"><span>Less / Discount</span><span id="out_discount">0.00</span></div>
+                    <div class="totals-row"><span id="lbl_subtotal">Sub Total</span><span style="font-weight: bold;" id="out_subtotal">0.00</span></div>
+                    <div class="totals-row"><span>Round Off</span><span id="out_roundoff">0.00</span></div>
+                    <div class="totals-row grand-total"><span>Grand Total (<span class="rupee">₹</span>)</span><span id="out_grand">0.00</span></div>
+                  </div>
+                </div>
+                <div class="bottom-info-box">
+                  <div class="company-bank-merged">
+                    <h4>COMPANY &amp; BANK DETAILS</h4>
+                    <div><strong>GST No:</strong> 19AJJPM8216CIZ6 &nbsp;|&nbsp; <strong>PAN:</strong> AJJPM8216C</div>
+                    <div><strong>Bank:</strong> PUNJAB NATIONAL BANK</div>
+                    <div><strong>A/C NO:</strong> 0717050009201 &nbsp;|&nbsp; <strong>IFSC CODE:</strong> PUNB0071720</div>
+                    <div class="terms-block">
+                      <strong style="font-size: 11.5px;">Terms &amp; Conditions:</strong>
+                      <ol>
+                        <li>Objections within 3 days.</li>
+                        <li>18% p.a. interest after 30 days.</li>
+                        <li>Kolkata jurisdiction only.</li>
+                        <li>Goods once sold cannot be returned.</li>
+                      </ol>
+                    </div>
+                  </div>
+                  <div class="signature-container">
+                    <div style="font-weight: bold; font-size: 12.5px;">For ARNAB ENTERPRISE</div>
+                    <div class="stamp-zone"></div>
+                    <div class="sign-line">Authorized Signature</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 6: LEDGER BILL -->
+    <div id="page-6" class="app-page">
+      <div class="hosp-section">
+        <div class="toolbar-card">
+          <label style="font-weight: 700; font-size: 12.5px; color: var(--primary-navy);">Hospital Ledger:</label>
+          <select id="select_ledger_hospital" onchange="changeLedgerHospital(this.value)" style="font-weight: 600; min-width: 280px;"></select>
+        </div>
+        <div class="summary-strip">
+          <div class="summary-card"><small>TOTAL BILLED (DEBIT)</small><div id="led_total_debit"><span class="rupee">₹</span>0.00</div></div>
+          <div class="summary-card" style="border-left-color: #15803d;"><small>TOTAL RECEIVED (CREDIT)</small><div id="led_total_credit" style="color: #15803d;"><span class="rupee">₹</span>0.00</div></div>
+          <div class="summary-card" style="border-left-color: #dc2626;"><small>PENDING BALANCE DUE</small><div id="led_balance" style="color: #dc2626;"><span class="rupee">₹</span>0.00</div></div>
+        </div>
+        <div class="toolbar-card">
+          <strong style="font-size: 12px; color: var(--primary-navy);">Record Payment:</strong>
+          <input type="text" id="pay_date" placeholder="DD/MM/YYYY" style="width: 115px;" />
+          <input type="text" id="pay_note" placeholder="e.g. NEFT / Cheque / UPI Received" style="flex: 1; min-width: 180px;" />
+          <input type="number" id="pay_amount" placeholder="Amount (₹)" style="width: 130px;" />
+          <button type="button" class="btn-link btn-success" onclick="recordHospitalPayment()">+ Add Payment</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Invoice No.</th><th>Particulars</th>
+                <th style="text-align: right;">Billed / Debit (<span class="rupee">₹</span>)</th>
+                <th style="text-align: right;">Paid / Credit (<span class="rupee">₹</span>)</th>
+                <th style="text-align: right;">Running Balance (<span class="rupee">₹</span>)</th>
+                <th style="width: 85px; text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 7: STOCK RECORDS -->
+    <div id="page-7" class="app-page">
+      <div class="hosp-section">
+        <div class="toolbar-card">
+          <strong style="font-size: 12.5px; color: var(--primary-navy);">Add / Restock Item:</strong>
+          <input type="text" id="stk_name" placeholder="Item / Implant Name" style="flex: 2; min-width: 200px;" />
+          <input type="text" id="stk_hsn" placeholder="HSN (e.g. 9021)" style="width: 120px;" />
+          <input type="text" id="stk_unit" value="Set" placeholder="Unit" style="width: 75px;" />
+          <input type="number" id="stk_qty" placeholder="+/- Qty" style="width: 95px;" />
+          <button type="button" class="btn-link btn-teal" onclick="addStockManual()">Update Stock</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">SR.</th><th>Item / Implant Description</th><th>HSN</th><th>Unit</th>
+                <th style="text-align: right;">Available Qty</th><th>Last Updated</th>
+              </tr>
+            </thead>
+            <tbody id="stock-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 8: ALL GST BILLS REGISTER -->
+    <div id="page-8" class="app-page">
+      <div class="hosp-section">
+        <div class="toolbar-card">
+          <strong style="font-size: 13px; color: var(--primary-navy);">All GST Bills Register:</strong>
+          <select id="gst_filter_hosp" onchange="renderAllGstBills()" style="min-width: 220px;"></select>
+          <select id="gst_filter_mode" onchange="renderAllGstBills()">
+            <option value="all">All GST Modes</option>
+            <option value="inclusive">Including GST</option>
+            <option value="separate">Separate GST (5%/12%/18%)</option>
+            <option value="off">GST Off</option>
+          </select>
+          <input type="text" id="gst_search" placeholder="🔍 Search invoice / party / hospital..." oninput="renderAllGstBills()" style="flex: 1; min-width: 180px;" />
+        </div>
+        <div class="summary-strip">
+          <div class="summary-card"><small>TOTAL BILLS</small><div id="gst_sum_count">0</div></div>
+          <div class="summary-card" style="border-left-color: #0f766e;"><small>TOTAL BILL AMOUNT</small><div id="gst_sum_total" style="color: #0f766e;"><span class="rupee">₹</span>0.00</div></div>
+          <div class="summary-card" style="border-left-color: #2563eb;"><small>TOTAL SEPARATE GST</small><div id="gst_sum_tax" style="color: #2563eb;"><span class="rupee">₹</span>0.00</div></div>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Invoice No.</th><th>Hospital</th><th>Party / Patient</th><th>GST Mode</th>
+                <th style="text-align: right;">Total (<span class="rupee">₹</span>)</th>
+                <th style="width: 110px; text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="all-gst-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AUTO UPDATE POPUP -->
+  <div id="update-modal" style="display:none; position:fixed; inset:0; background:rgba(9,25,47,0.72); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:14px; padding:26px 28px; max-width:420px; width:92%; box-shadow:0 20px 50px rgba(0,0,0,0.4); border-top:5px solid #0f766e; text-align:center;">
+      <div style="font-size:28px; margin-bottom:6px;">🚀</div>
+      <h3 style="color:#0b1f3a; font-size:18px; margin-bottom:6px;">New Update Available!</h3>
+      <p id="upd_ver_text" style="font-size:13px; color:#0f766e; font-weight:700; margin-bottom:8px;"></p>
+      <p id="upd_notes_text" style="font-size:12.5px; color:#475569; margin-bottom:18px; line-height:1.45;"></p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button type="button" class="btn-link btn-light" onclick="document.getElementById('update-modal').style.display='none'">Later</button>
+        <button type="button" class="btn-link btn-teal" id="btn_do_update" onclick="installAppUpdate()">Update Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+    let globalInvoiceCounter = 36;
+    const currentFiscalYear = "26-27";
+
+    let isAutoInvoiceNo = true;
+    let currentTaxMode = "inclusive";
+    let currentGstRate = 18;
+    let currentPartyMode = "patient";
+    let previewScale = 0.8;
+    let toastTimer = null;
+    let pendingUpdateData = null;
+
+    let hospitals = [
+      { id: "h1", name: "BELLONA NURSING HOME & DIAGNOSTIC CENTRE PVT. LTD.", defaultDoctors: "" },
+      { id: "h2", name: "CMRI HOSPITAL", defaultDoctors: "" },
+      { id: "h3", name: "KOTHARI MEDICAL CENTRE", defaultDoctors: "" }
+    ];
+    let hospitalInvoices = {};
+    let allGstBillsCache = [];
+    let activeHospitalId = "h1";
+    let activeEditingInvoiceId = null;
+    let items = [];
+
+    // --- TOP TOAST POPUP ---
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("top-toast");
+      const msgEl = document.getElementById("top-toast-msg");
+      if (!toast || !msgEl) return;
+      msgEl.innerText = msg;
+      toast.classList.toggle("error", isError);
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 4000);
+    }
+    function hideToast() {
+      const toast = document.getElementById("top-toast");
+      if (toast) toast.classList.remove("show");
+    }
+
+    // --- DARK / LIGHT THEME ---
+    function toggleTheme() {
+      document.body.classList.toggle("dark-mode");
+      const isDark = document.body.classList.contains("dark-mode");
+      localStorage.setItem("arnab_theme", isDark ? "dark" : "light");
+      const btn = document.getElementById("theme_toggle_btn");
+      if (btn) btn.innerText = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+    function initTheme() {
+      if (localStorage.getItem("arnab_theme") === "dark") {
+        document.body.classList.add("dark-mode");
+        const btn = document.getElementById("theme_toggle_btn");
+        if (btn) btn.innerText = "☀️ Light";
+      }
+    }
+
+    // --- GLOBAL AUTO-INCREMENT INVOICE NO. ---
+    function toggleInvoiceNoMode() {
+      isAutoInvoiceNo = !isAutoInvoiceNo;
+      const btn = document.getElementById("inv_mode_btn");
+      if (btn) {
+        btn.className = `inv-mode-badge ${isAutoInvoiceNo ? 'auto' : 'manual'}`;
+        btn.innerText = isAutoInvoiceNo ? "AUTO +1" : "MANUAL";
+      }
+      if (isAutoInvoiceNo) {
+        syncGlobalNextInvoiceNo();
+      } else {
+        document.getElementById("in_invNo").focus();
+      }
+    }
+
+    async function syncGlobalNextInvoiceNo(applyToField = true) {
+      try {
+        const res = await fetch(`${API_URL}/invoices`);
+        if (res.ok) {
+          const data = await res.json();
+          let maxNo = 36;
+          (data.invoices || []).forEach(inv => {
+            const m = String(inv.invoiceNo || "").match(/AE\/(\d+)\//);
+            if (m && parseInt(m[1]) > maxNo) maxNo = parseInt(m[1]);
+          });
+          globalInvoiceCounter = maxNo;
+        }
+      } catch (err) {}
+      if (applyToField && isAutoInvoiceNo && !activeEditingInvoiceId) {
+        const inp = document.getElementById("in_invNo");
+        if (inp) {
+          inp.value = `AE/${globalInvoiceCounter + 1}/${currentFiscalYear}`;
+          renderInvoice();
+        }
+      }
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // --- HOSPITALS CRUD ---
+    async function loadHospitalsFromDB() {
+      try {
+        const res = await fetch(`${API_URL}/hospitals`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.hospitals && data.hospitals.length > 0) hospitals = data.hospitals;
+        }
+      } catch (err) {
+        console.warn("Backend offline, using cached hospitals:", err);
+      }
+      if (!hospitals.some(h => h.id === activeHospitalId) && hospitals.length > 0) {
+        activeHospitalId = hospitals[0].id;
+      }
+      syncHospitalDropdowns();
+    }
+
+    function syncHospitalDropdowns() {
+      const opts = hospitals.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join("");
+      const selBill = document.getElementById("select_hospital");
+      const selLed = document.getElementById("select_ledger_hospital");
+      const selGst = document.getElementById("gst_filter_hosp");
+
+      if (selBill) { selBill.innerHTML = opts; selBill.value = activeHospitalId; }
+      if (selLed) { selLed.innerHTML = opts; selLed.value = activeHospitalId; }
+      if (selGst) {
+        const prev = selGst.value || "all";
+        selGst.innerHTML = `<option value="all">All Hospitals</option>` + opts;
+        selGst.value = prev;
+      }
+    }
+
+    async function openAddHospitalPrompt() {
+      const name = prompt("Enter New Hospital / Nursing Home Name:");
+      if (!name || !name.trim()) return;
+      try {
+        const res = await fetch(`${API_URL}/hospitals`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim(), defaultDoctors: "" })
+        });
+        if (!res.ok) throw new Error("Server error");
+        const data = await res.json();
+        if (data.hospital) {
+          hospitals.push(data.hospital);
+          hospitalInvoices[data.hospital.id] = [];
+          activeHospitalId = data.hospital.id;
+          syncHospitalDropdowns();
+          loadHospitalInvoicesFromDB();
+          showToast(`✅ "${data.hospital.name}" added!`);
+        }
+      } catch (err) {
+        showToast("Failed to save hospital. Check if backend is running.", true);
+      }
+    }
+
+    async function openEditHospitalPrompt() {
+      const hObj = hospitals.find(h => h.id === activeHospitalId);
+      if (!hObj) return;
+      const newName = prompt("Edit Hospital Name:", hObj.name);
+      if (!newName || !newName.trim()) return;
+      try {
+        const res = await fetch(`${API_URL}/hospitals/${activeHospitalId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: newName.trim(), defaultDoctors: "" })
+        });
+        if (!res.ok) throw new Error("Update failed");
+        hObj.name = newName.trim();
+        hObj.defaultDoctors = "";
+        syncHospitalDropdowns();
+        loadHospitalInvoicesFromDB();
+        showToast(`✅ Hospital updated to "${hObj.name}"!`);
+      } catch (err) {
+        showToast("Could not update hospital. Check backend.", true);
+      }
+    }
+
+    async function deleteSelectedHospital() {
+      const hObj = hospitals.find(h => h.id === activeHospitalId);
+      if (!hObj) return;
+      if (hospitals.length <= 1) {
+        showToast("At least one hospital must remain.", true);
+        return;
+      }
+      if (!confirm(`Delete "${hObj.name}" and ALL its linked bills & ledger records? (Stock will be restored.)`)) return;
+      try {
+        const res = await fetch(`${API_URL}/hospitals/${activeHospitalId}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("Delete failed");
+        hospitals = hospitals.filter(h => h.id !== activeHospitalId);
+        delete hospitalInvoices[activeHospitalId];
+        activeHospitalId = hospitals[0].id;
+        syncHospitalDropdowns();
+        loadHospitalInvoicesFromDB();
+        showToast("🗑️ Hospital deleted successfully!");
+      } catch (err) {
+        showToast("Could not delete hospital. Check backend.", true);
+      }
+    }
+
+    // --- PREVIEW ZOOM ---
+    function fitPreview() {
+      const stage = document.getElementById("preview-stage");
+      const wrap = document.getElementById("preview-scale-wrap");
+      if (!stage || !wrap) return;
+      previewScale = Math.min(1, Math.max(0.55, (stage.clientWidth - 44) / 741));
+      applyZoom();
+    }
+    function adjustZoom(delta) { previewScale = Math.min(1.25, Math.max(0.5, previewScale + delta)); applyZoom(); }
+    function applyZoom() {
+      const wrap = document.getElementById("preview-scale-wrap");
+      const lbl = document.getElementById("zoom_label");
+      if (wrap) {
+        wrap.style.transform = `scale(${previewScale})`;
+        wrap.style.marginBottom = `${(previewScale - 1) * 1050}px`;
+      }
+      if (lbl) lbl.innerText = `${Math.round(previewScale * 100)}%`;
+    }
+    window.addEventListener("resize", () => { if (window.location.hash === "#page-5") fitPreview(); });
+
+    // --- PARTY & GST SWITCHES ---
+    function setPartyMode(mode) {
+      currentPartyMode = mode || "patient";
+      document.querySelectorAll("[data-party]").forEach(btn => btn.classList.toggle("active", btn.dataset.party === currentPartyMode));
+      document.getElementById("party_patient_box").style.display = currentPartyMode === "patient" ? "block" : "none";
+      document.getElementById("party_manual_box").style.display = currentPartyMode === "manual" ? "block" : "none";
+      document.getElementById("party_blank_box").style.display = currentPartyMode === "blank" ? "block" : "none";
+      renderInvoice();
+    }
+
+    function setTaxMode(mode) {
+      if (mode === "exclusive") mode = "separate";
+      currentTaxMode = mode || "inclusive";
+      document.querySelectorAll("[data-mode]").forEach(btn => btn.classList.toggle("active", btn.dataset.mode === currentTaxMode));
+      document.getElementById("gst_rate_box").classList.toggle("visible", currentTaxMode === "separate");
+      renderInvoice();
+    }
+
+    function setGstRate(rate) {
+      currentGstRate = Number(rate) || 18;
+      document.querySelectorAll(".rate-pill").forEach(pill => pill.classList.toggle("active", Number(pill.dataset.rate) === currentGstRate));
+      renderInvoice();
+    }
+
+    // --- ROUTER ---
+    async function routePage() {
+      const hash = window.location.hash.replace("#", "") || "page-1";
+      const target = document.getElementById(hash);
+      if (!target) return;
+
+      document.querySelectorAll('.app-page').forEach(p => p.classList.remove('active'));
+      target.classList.add('active');
+      document.getElementById('app-viewport').scrollTop = 0;
+
+      const nav = document.getElementById('top-nav');
+      if (hash === "page-1") nav.style.display = "none";
+      else { nav.style.display = "flex"; updateBreadcrumbs(hash); }
+
+      if (hash === "page-4") { await loadHospitalsFromDB(); loadHospitalInvoicesFromDB(); }
+      if (hash === "page-5") {
+        if (!document.getElementById("in_invNo").value) createNewInvoice();
+        setTimeout(fitPreview, 40);
+      }
+      if (hash === "page-6") {
+        await loadHospitalsFromDB();
+        document.getElementById("pay_date").value = getTodayStr();
+        loadLedgerFromDB();
+      }
+      if (hash === "page-7") loadStockFromDB();
+      if (hash === "page-8") loadAllGstBillsFromDB();
+    }
+
+    function updateBreadcrumbs(pageId) {
+      document.querySelectorAll('.breadcrumb-pill').forEach(b => b.classList.remove('active'));
+      const activeCrumb = document.getElementById('crumb-' + pageId.replace('page-', ''));
+      if (activeCrumb) activeCrumb.classList.add('active');
+
+      const actions = document.getElementById('nav-actions');
+      if (pageId === "page-2") actions.innerHTML = `<a href="#page-3" class="btn-link btn-gold">Dashboard →</a>`;
+      else if (pageId === "page-3") actions.innerHTML = `<a href="#page-4" class="btn-link btn-gold">Bills Log →</a>`;
+      else if (pageId === "page-4") actions.innerHTML = `<a href="#page-5" class="btn-link btn-gold" onclick="createNewInvoice()">+ New Bill</a>`;
+      else if (pageId === "page-5") actions.innerHTML = `
+        <a href="#page-4" class="btn-link btn-secondary">← Bills Log</a>
+        <button type="button" class="btn-link btn-gold" onclick="createNewInvoice()">+ New Bill</button>`;
+      else actions.innerHTML = `<a href="#page-3" class="btn-link btn-secondary">← Dashboard</a>`;
+    }
+
+    window.addEventListener("hashchange", routePage);
+    window.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      loadHospitalsFromDB();
+      syncGlobalNextInvoiceNo(false);
+      if (!window.location.hash) window.location.hash = "page-1";
+      else routePage();
+      setTimeout(checkForAppUpdate, 1200);
+    });
+
+    // --- BILLS LOG ---
+    async function loadHospitalInvoicesFromDB() {
+      try {
+        const res = await fetch(`${API_URL}/invoices/${activeHospitalId}`);
+        if (res.ok) {
+          const data = await res.json();
+          hospitalInvoices[activeHospitalId] = data.invoices || [];
+        }
+      } catch (err) { console.warn("Backend offline:", err); }
+      renderHospitalInvoiceLog();
+    }
+
+    function changeHospital(hId) { activeHospitalId = hId; loadHospitalInvoicesFromDB(); }
+
+    function formatTaxBadge(inv) {
+      if (inv.taxMode === "off") return `<span class="tax-pill off">GST Off</span>`;
+      if (inv.taxMode === "separate" || inv.taxMode === "exclusive") return `<span class="tax-pill separate">Separate GST (${inv.gstRate || 18}%)</span>`;
+      return `<span class="tax-pill inclusive">Including GST</span>`;
+    }
+
+    function renderHospitalInvoiceLog() {
+      const tbody = document.getElementById("hospital-history-tbody");
+      tbody.innerHTML = "";
+      const q = (document.getElementById("bill_search")?.value || "").trim().toLowerCase();
+      let list = hospitalInvoices[activeHospitalId] || [];
+      if (q) list = list.filter(inv => (inv.patientName || "").toLowerCase().includes(q) || (inv.invoiceNo || "").toLowerCase().includes(q));
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">No invoices found for this hospital. Click "+ New Invoice" to create one.</td></tr>`;
+        return;
+      }
+      list.forEach((inv, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}.</td><td>${escapeHtml(inv.date)}</td>
+          <td class="inv-no-cell">${escapeHtml(inv.invoiceNo)}</td>
+          <td style="font-weight: 600;">${escapeHtml(inv.patientName) || "—"}</td>
+          <td style="font-weight: 700;"><span class="rupee">₹</span>${Number(inv.grandTotal).toFixed(2)}</td>
+          <td>${formatTaxBadge(inv)}</td>
+          <td style="text-align: center;">
+            <a href="#page-5" class="btn-link btn-navy" style="padding: 4px 8px; font-size: 11px;" onclick="loadInvoiceForEdit('${inv.id}', false)">Print</a>
+            <a href="#page-5" class="btn-link btn-teal" style="padding: 4px 8px; font-size: 11px;" onclick="loadInvoiceForEdit('${inv.id}', true)">Edit</a>
+            <button type="button" class="btn-link btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="deleteInvoice('${inv.id}')">Del</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function createNewInvoice() {
+      activeEditingInvoiceId = null;
+      const hObj = hospitals.find(x => x.id === activeHospitalId);
+      document.getElementById("in_invNo").value = `AE/${globalInvoiceCounter + 1}/${currentFiscalYear}`;
+      document.getElementById("in_date").value = getTodayStr();
+      document.getElementById("in_challanNo").value = "";
+      document.getElementById("in_challanDate").value = "";
+      document.getElementById("in_orderNo").value = "";
+      document.getElementById("in_orderDate").value = "";
+      document.getElementById("in_pos").value = "";
+      document.getElementById("in_posDate").value = "";
+      document.getElementById("in_copyType").value = "ORIGINAL FOR RECIPIENT";
+      document.getElementById("in_partyManualName").value = "";
+      document.getElementById("in_manualDetails").value = "";
+      document.getElementById("in_patient").value = "";
+      document.getElementById("in_admission").value = "";
+      document.getElementById("in_bed").value = "";
+      document.getElementById("in_hospital").value = hObj ? hObj.name : "";
+      document.getElementById("in_doctor").value = "";
+      document.getElementById("in_defaultHsn").value = "9954";
+      document.getElementById("in_extraHsn").value = "";
+      document.getElementById("in_discount").value = 0;
+      items = [{ description: "", hsn: "", qty: 1, unit: "Set", rate: 0 }];
+      renderItemInputs();
+      setPartyMode("patient");
+      setGstRate(18);
+      setTaxMode("inclusive");
+      if (isAutoInvoiceNo) syncGlobalNextInvoiceNo(true);
+    }
+
+    function loadInvoiceForEdit(invId, isEditMode) {
+      const inv = (hospitalInvoices[activeHospitalId] || []).find(x => x.id === invId);
+      if (!inv) return;
+      activeEditingInvoiceId = inv.id;
+      document.getElementById("in_invNo").value = inv.invoiceNo || "";
+      document.getElementById("in_date").value = inv.date || "";
+      document.getElementById("in_challanNo").value = inv.challanNo || "";
+      document.getElementById("in_challanDate").value = inv.challanDate || "";
+      document.getElementById("in_orderNo").value = inv.orderNo || "";
+      document.getElementById("in_orderDate").value = inv.orderDate || "";
+      document.getElementById("in_pos").value = inv.pos || "";
+      document.getElementById("in_posDate").value = inv.posDate || "";
+      document.getElementById("in_copyType").value = inv.copyType || "ORIGINAL FOR RECIPIENT";
+      document.getElementById("in_partyManualName").value = inv.patientName || "";
+      document.getElementById("in_manualDetails").value = inv.manualDetails || "";
+      document.getElementById("in_patient").value = inv.patientName || "";
+      document.getElementById("in_admission").value = inv.admissionNo || "";
+      document.getElementById("in_bed").value = inv.bedNo || "";
+      document.getElementById("in_hospital").value = hospitals.find(h => h.id === activeHospitalId)?.name || "";
+      document.getElementById("in_doctor").value = inv.doctors || "";
+      document.getElementById("in_defaultHsn").value = inv.defaultHsn || "9954";
+      document.getElementById("in_extraHsn").value = inv.extraHsn || "";
+      document.getElementById("in_discount").value = inv.discount || 0;
+      items = JSON.parse(JSON.stringify(inv.items || [])).map(it => ({ hsn: "", unit: "Set", ...it }));
+      if (items.length === 0) items = [{ description: "", hsn: "", qty: 1, unit: "Set", rate: 0 }];
+      renderItemInputs();
+      setPartyMode(inv.partyMode || "patient");
+      setGstRate(inv.gstRate || 18);
+      setTaxMode(inv.taxMode || "inclusive");
+      if (!isEditMode) setTimeout(() => window.print(), 280);
+    }
+
+    async function deleteInvoice(invId) {
+      if (!confirm("Delete this invoice? Ledger entry will be removed and Stock will be restored.")) return;
+      try { await fetch(`${API_URL}/invoices/${invId}`, { method: "DELETE" }); } catch (err) {}
+      hospitalInvoices[activeHospitalId] = (hospitalInvoices[activeHospitalId] || []).filter(x => x.id !== invId);
+      renderHospitalInvoiceLog();
+      syncGlobalNextInvoiceNo(false);
+      showToast("🗑️ Invoice deleted & stock restored.");
+    }
+
+    async function saveActiveInvoice() {
+      let partyDisplayName = "";
+      if (currentPartyMode === "manual") partyDisplayName = document.getElementById("in_partyManualName").value.trim();
+      else if (currentPartyMode === "patient") partyDisplayName = document.getElementById("in_patient").value.trim();
+
+      const invRecord = {
+        id: activeEditingInvoiceId || ("INV-" + Date.now()),
+        hospitalId: activeHospitalId,
+        invoiceNo: document.getElementById("in_invNo").value.trim(),
+        date: document.getElementById("in_date").value.trim(),
+        challanNo: document.getElementById("in_challanNo").value.trim(),
+        challanDate: document.getElementById("in_challanDate").value.trim(),
+        orderNo: document.getElementById("in_orderNo").value.trim(),
+        orderDate: document.getElementById("in_orderDate").value.trim(),
+        pos: document.getElementById("in_pos").value.trim(),
+        posDate: document.getElementById("in_posDate").value.trim(),
+        partyMode: currentPartyMode,
+        patientName: partyDisplayName,
+        manualDetails: document.getElementById("in_manualDetails").value,
+        admissionNo: currentPartyMode === "patient" ? document.getElementById("in_admission").value.trim() : "",
+        bedNo: currentPartyMode === "patient" ? document.getElementById("in_bed").value.trim() : "",
+        doctors: currentPartyMode === "patient" ? document.getElementById("in_doctor").value.trim() : "",
+        taxMode: currentTaxMode,
+        gstRate: currentTaxMode === "separate" ? currentGstRate : 0,
+        defaultHsn: document.getElementById("in_defaultHsn").value.trim() || "9954",
+        extraHsn: document.getElementById("in_extraHsn").value.trim(),
+        discount: parseFloat(document.getElementById("in_discount").value) || 0,
+        copyType: document.getElementById("in_copyType").value,
+        grandTotal: parseFloat(document.getElementById("out_grand").innerText) || 0,
+        items: items.map(({ _isOther, ...rest }) => rest)
+      };
+
+      try {
+        const res = await fetch(`${API_URL}/invoices`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(invRecord)
+        });
+        if (!res.ok) throw new Error("Server error");
+        activeEditingInvoiceId = invRecord.id;
+        syncGlobalNextInvoiceNo(false);
+        loadHospitalInvoicesFromDB();
+        showToast("✅ Invoice Saved! Ready to Print / Save PDF right here.");
+      } catch (err) {
+        showToast("❌ Could not save. Make sure backend server is running.", true);
+      }
+    }
+
+    // --- ITEM EDITOR (5 UNIT OPTIONS: Set, Pes, Pec, Pakt, Other) ---
+    const PRESET_UNITS = ["Set", "Pes", "Pec", "Pakt"];
+
+    function getUnitSelectValue(item) {
+      if (item._isOther) return "Other";
+      const val = (item.unit || "Set").trim();
+      const match = PRESET_UNITS.find(u => u.toLowerCase() === val.toLowerCase());
+      return match ? match : "Other";
+    }
+
+    function onUnitSelectChange(idx, val) {
+      if (val === "Other") {
+        items[idx]._isOther = true;
+        if (PRESET_UNITS.some(u => u.toLowerCase() === (items[idx].unit || "").toLowerCase())) {
+          items[idx].unit = "";
+        }
+        renderItemInputs();
+        const customInput = document.getElementById(`custom_unit_${idx}`);
+        if (customInput) customInput.focus();
+      } else {
+        items[idx]._isOther = false;
+        items[idx].unit = val;
+        renderItemInputs();
+      }
+      renderInvoice();
+    }
+
+    function renderItemInputs() {
+      const container = document.getElementById("item_input_container");
+      container.innerHTML = "";
+      items.forEach((item, idx) => {
+        const selVal = getUnitSelectValue(item);
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `
+          <div class="item-card-top">
+            <span class="item-num">#${idx + 1}</span>
+            <input type="text" placeholder="Description of Goods / Implant" value="${escapeHtml(item.description)}" oninput="items[${idx}].description = this.value; renderInvoice();" />
+            <button type="button" class="btn-link btn-danger" style="padding: 5px 8px; font-size: 11px;" onclick="deleteItemRow(${idx})">✕</button>
+          </div>
+          <div class="item-card-bottom">
+            <div><label>HSN (Manual)</label><input type="text" placeholder="Blank" value="${escapeHtml(item.hsn)}" oninput="items[${idx}].hsn = this.value; renderInvoice();" /></div>
+            <div><label>Qty</label><input type="number" min="1" value="${item.qty}" oninput="items[${idx}].qty = parseFloat(this.value) || 0; renderInvoice();" /></div>
+            <div>
+              <label>Unit</label>
+              <select onchange="onUnitSelectChange(${idx}, this.value)">
+                <option value="Set" ${selVal === 'Set' ? 'selected' : ''}>Set</option>
+                <option value="Pes" ${selVal === 'Pes' ? 'selected' : ''}>Pes</option>
+                <option value="Pec" ${selVal === 'Pec' ? 'selected' : ''}>Pec</option>
+                <option value="Pakt" ${selVal === 'Pakt' ? 'selected' : ''}>Pakt</option>
+                <option value="Other" ${selVal === 'Other' ? 'selected' : ''}>Other</option>
+              </select>
+              ${selVal === 'Other' ? `<input type="text" id="custom_unit_${idx}" placeholder="Type unit..." value="${escapeHtml(item.unit)}" oninput="items[${idx}].unit = this.value; renderInvoice();" style="margin-top:4px;" />` : ''}
+            </div>
+            <div><label>Rate (₹)</label><input type="number" value="${item.rate}" oninput="items[${idx}].rate = parseFloat(this.value) || 0; renderInvoice();" /></div>
+          </div>`;
+        container.appendChild(card);
+      });
+    }
+    function addNewItemRow() { items.push({ description: "", hsn: "", qty: 1, unit: "Set", rate: 0 }); renderItemInputs(); renderInvoice(); }
+    function deleteItemRow(idx) { if (items.length === 1) return; items.splice(idx, 1); renderItemInputs(); renderInvoice(); }
+
+    function splitRupeesPaisa(val) { const p = Number(val).toFixed(2).split("."); return { rs: p[0], p: p[1] }; }
+    function numberToWords(num) {
+      const a = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
+      const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+      let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+      if (!n) return '';
+      let str = '';
+      str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
+      str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
+      str += (n[3] != 0) ? (a[Number(n[3])] || b[n[3][0]] + ' ' + a[n[3][1]]) + 'Thousand ' : '';
+      str += (n[4] != 0) ? (a[Number(n[4])] || b[n[4][0]] + ' ' + a[n[4][1]]) + 'Hundred ' : '';
+      str += (n[5] != 0) ? ((str != '') ? 'and ' : '') + (a[Number(n[5])] || b[n[5][0]] + ' ' + a[n[5][1]]) : '';
+      return str.trim() ? str.trim() + ' ONLY' : 'ZERO ONLY';
+    }
+
+    function renderInvoice() {
+      document.getElementById("out_invNo").innerText = document.getElementById("in_invNo").value;
+      document.getElementById("out_date").innerText = document.getElementById("in_date").value;
+      document.getElementById("out_challanNo").innerText = document.getElementById("in_challanNo").value;
+      document.getElementById("out_challanDate").innerText = document.getElementById("in_challanDate").value;
+      document.getElementById("out_orderNo").innerText = document.getElementById("in_orderNo").value;
+      document.getElementById("out_orderDate").innerText = document.getElementById("in_orderDate").value;
+      document.getElementById("out_pos").innerText = document.getElementById("in_pos").value;
+      document.getElementById("out_posDate").innerText = document.getElementById("in_posDate").value;
+      document.getElementById("out_copyType").innerText = document.getElementById("in_copyType").value;
+
+      const partyCol = document.getElementById("out_party_col");
+      if (currentPartyMode === "manual") {
+        const pName = document.getElementById("in_partyManualName").value.trim();
+        const pDetails = document.getElementById("in_manualDetails").value;
+        partyCol.innerHTML = `<div style="font-weight: bold;">To, ${escapeHtml(pName)}</div>${pDetails ? `<div class="manual-details-out">${escapeHtml(pDetails)}</div>` : ""}`;
+      } else if (currentPartyMode === "patient") {
+        const pName = document.getElementById("in_patient").value.trim();
+        const adm = document.getElementById("in_admission").value.trim();
+        const bed = document.getElementById("in_bed").value.trim();
+        const hosp = document.getElementById("in_hospital").value.trim();
+        const doc = document.getElementById("in_doctor").value.trim();
+        partyCol.innerHTML = `
+          <div class="meta-line-item"><span class="lbl">To,</span> <span style="font-weight:bold;">${escapeHtml(pName)}</span></div>
+          <div class="meta-line-item"><span class="lbl">ADMISSION NO:</span> <span>${escapeHtml(adm)}</span></div>
+          <div class="meta-line-item"><span class="lbl">BED NO:</span> <span>${escapeHtml(bed)}</span></div>
+          <div class="meta-line-item"><span class="lbl">ADMITTED IN:</span> <span>${escapeHtml(hosp)}</span></div>
+          <div class="meta-line-item"><span class="lbl">UNDER DOCTOR:</span> <span>${escapeHtml(doc)}</span></div>`;
+      } else {
+        partyCol.innerHTML = `<div style="font-weight: bold;">To,</div>`;
+      }
+
+      const defaultHsn = document.getElementById("in_defaultHsn").value.trim() || "9954";
+      const extraHsnRaw = document.getElementById("in_extraHsn").value.trim();
+      const discount = parseFloat(document.getElementById("in_discount").value) || 0;
+      const tbody = document.getElementById("out_tbody");
+      tbody.innerHTML = "";
+
+      let itemsSum = 0;
+      const hsnSet = new Set([defaultHsn]);
+      if (extraHsnRaw) extraHsnRaw.split(",").map(s => s.trim()).filter(Boolean).forEach(code => hsnSet.add(code));
+
+      items.forEach((item, index) => {
+        const lineTotal = item.qty * item.rate;
+        itemsSum += lineTotal;
+        const rateParts = splitRupeesPaisa(item.rate);
+        const amtParts = splitRupeesPaisa(lineTotal);
+        const itemHsn = (item.hsn || "").trim();
+        const unitLabel = (item.unit || "").trim();
+        if (itemHsn) hsnSet.add(itemHsn);
+
+        const tr = document.createElement("tr");
+        tr.style.height = "30px";
+        tr.innerHTML = `
+          <td style="text-align: center; font-weight: bold;">${index + 1}.</td>
+          <td style="padding-left: 6px; font-weight: bold;">${escapeHtml(item.description) || "—"}</td>
+          <td style="text-align: center; font-size: 11px;">${escapeHtml(itemHsn)}</td>
+          <td style="text-align: center; font-weight: bold; font-size: 11.2px;">${item.qty}${unitLabel ? " " + escapeHtml(unitLabel) : ""}</td>
+          <td style="text-align: right; padding-right: 4px; font-weight: bold;">${rateParts.rs}</td>
+          <td style="text-align: center;">${rateParts.p}</td>
+          <td style="text-align: right; padding-right: 4px; font-weight: bold;">${amtParts.rs}</td>
+          <td style="text-align: center;">${amtParts.p}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("out_hsnSummary").innerText = Array.from(hsnSet).join(", ");
+      const fillerTr = document.createElement("tr");
+      fillerTr.innerHTML = `<td style="height: auto;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
+      tbody.appendChild(fillerTr);
+
+      const netAfterDiscount = Math.max(0, itemsSum - discount);
+      let taxable = 0, totalTax = 0, rawTotal = 0;
+      const taxTable = document.getElementById("out_tax_table");
+      const inclusiveNote = document.getElementById("out_inclusive_note");
+      const inclusiveTag = document.getElementById("lbl_inclusive_tag");
+      const subtotalLbl = document.getElementById("lbl_subtotal");
+
+      if (currentTaxMode === "inclusive") {
+        taxTable.style.display = "none"; inclusiveNote.style.display = "block"; inclusiveTag.style.display = "inline";
+        subtotalLbl.innerText = "Sub Total"; rawTotal = netAfterDiscount;
+      } else if (currentTaxMode === "off") {
+        taxTable.style.display = "none"; inclusiveNote.style.display = "none"; inclusiveTag.style.display = "none";
+        subtotalLbl.innerText = "Sub Total"; rawTotal = netAfterDiscount;
+      } else {
+        const gstPct = currentGstRate;
+        const halfPct = (gstPct / 2).toFixed(1);
+        taxTable.style.display = "table"; inclusiveNote.style.display = "none"; inclusiveTag.style.display = "none";
+        subtotalLbl.innerText = `Sub Total (+ GST ${gstPct}%)`;
+        taxable = netAfterDiscount; totalTax = taxable * (gstPct / 100); rawTotal = taxable + totalTax;
+        document.getElementById("lbl_cgst").innerText = `C.G.S.T. Rate (${halfPct}%):`;
+        document.getElementById("lbl_sgst").innerText = `S.G.S.T. Rate (${halfPct}%):`;
+        document.getElementById("lbl_total_tax").innerText = `Total Tax (G.S.T. ${gstPct}%):`;
+        document.getElementById("out_taxable").innerText = taxable.toFixed(2);
+        document.getElementById("out_cgst").innerText = (totalTax / 2).toFixed(2);
+        document.getElementById("out_sgst").innerText = (totalTax / 2).toFixed(2);
+        document.getElementById("out_tax").innerText = totalTax.toFixed(2);
+      }
+
+      const grandTotal = Math.round(rawTotal);
+      const roundOff = grandTotal - rawTotal;
+      document.getElementById("out_gross").innerText = itemsSum.toFixed(2);
+      document.getElementById("out_discount").innerText = discount.toFixed(2);
+      document.getElementById("out_subtotal").innerText = rawTotal.toFixed(2);
+      document.getElementById("out_roundoff").innerText = (roundOff >= 0 ? "+" : "") + roundOff.toFixed(2);
+      document.getElementById("out_grand").innerText = grandTotal.toFixed(2);
+      document.getElementById("out_words").innerText = numberToWords(grandTotal);
+      document.getElementById("editor_grand_total").innerHTML = `<span class="rupee">₹</span>${grandTotal.toFixed(2)}`;
+    }
+
+    // --- LEDGER ---
+    function changeLedgerHospital(hId) { activeHospitalId = hId; syncHospitalDropdowns(); loadLedgerFromDB(); }
+    async function loadLedgerFromDB() {
+      const tbody = document.getElementById("ledger-tbody");
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px;">Loading ledger...</td></tr>`;
+      try {
+        const res = await fetch(`${API_URL}/ledger/${activeHospitalId}`);
+        const data = await res.json();
+        const entries = data.entries || [];
+        let totalDebit = 0, totalCredit = 0, runningBal = 0;
+        tbody.innerHTML = "";
+        if (entries.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">No ledger entries yet. Save a bill or add a payment.</td></tr>`;
+        } else {
+          entries.forEach(e => {
+            totalDebit += Number(e.debit || 0); totalCredit += Number(e.credit || 0);
+            runningBal += Number(e.debit || 0) - Number(e.credit || 0);
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${escapeHtml(e.date)}</td><td style="font-weight:700;">${escapeHtml(e.invoiceNo)}</td><td>${escapeHtml(e.particulars)}</td>
+              <td style="text-align:right;">${e.debit ? Number(e.debit).toFixed(2) : "-"}</td>
+              <td style="text-align:right; color:#15803d; font-weight:700;">${e.credit ? Number(e.credit).toFixed(2) : "-"}</td>
+              <td style="text-align:right; font-weight:700;">${runningBal.toFixed(2)}</td>
+              <td style="text-align:center;">${e.entryType === 'PAYMENT' ? `<button type="button" class="btn-link btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deletePayment('${e.id}')">✕</button>` : `<span style="font-size:10.5px; color:#64748b; font-weight:600;">Auto</span>`}</td>`;
+            tbody.appendChild(tr);
+          });
+        }
+        document.getElementById("led_total_debit").innerHTML = `<span class="rupee">₹</span>${totalDebit.toFixed(2)}`;
+        document.getElementById("led_total_credit").innerHTML = `<span class="rupee">₹</span>${totalCredit.toFixed(2)}`;
+        document.getElementById("led_balance").innerHTML = `<span class="rupee">₹</span>${(totalDebit - totalCredit).toFixed(2)}`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626; padding:20px;">Backend offline! Run server to view Ledger.</td></tr>`;
+      }
+    }
+    async function recordHospitalPayment() {
+      const date = document.getElementById("pay_date").value.trim() || getTodayStr();
+      const particulars = document.getElementById("pay_note").value.trim() || "Payment Received";
+      const amount = parseFloat(document.getElementById("pay_amount").value);
+      if (!amount || amount <= 0) { showToast("Enter a valid payment amount.", true); return; }
+      try {
+        await fetch(`${API_URL}/ledger/payment`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hospitalId: activeHospitalId, date, particulars, amount }) });
+        document.getElementById("pay_note").value = ""; document.getElementById("pay_amount").value = ""; loadLedgerFromDB();
+        showToast("✅ Payment recorded!");
+      } catch (err) { showToast("Failed to record payment.", true); }
+    }
+    async function deletePayment(id) { if (!confirm("Delete this payment entry?")) return; await fetch(`${API_URL}/ledger/${id}`, { method: "DELETE" }); loadLedgerFromDB(); }
+
+    // --- STOCK ---
+    async function loadStockFromDB() {
+      const tbody = document.getElementById("stock-tbody");
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px;">Loading stock...</td></tr>`;
+      try {
+        const res = await fetch(`${API_URL}/stock`);
+        const data = await res.json();
+        const list = data.stock || [];
+        tbody.innerHTML = "";
+        if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:20px;">No stock items yet.</td></tr>`; return; }
+        list.forEach((s, i) => {
+          const qtyColor = s.qty <= 0 ? "#dc2626" : "#15803d";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${i + 1}.</td><td style="font-weight:700;">${escapeHtml(s.itemName)}</td><td>${escapeHtml(s.hsn || "-")}</td><td>${escapeHtml(s.unit)}</td><td style="text-align:right; font-weight:800; color:${qtyColor};">${s.qty}</td><td style="font-size:11.5px; color:#64748b;">${escapeHtml(s.lastUpdated)}</td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626; padding:20px;">Backend offline!</td></tr>`; }
+    }
+    async function addStockManual() {
+      const itemName = document.getElementById("stk_name").value.trim();
+      const hsn = document.getElementById("stk_hsn").value.trim();
+      const unit = document.getElementById("stk_unit").value.trim() || "Set";
+      const qtyChange = parseFloat(document.getElementById("stk_qty").value);
+      if (!itemName || isNaN(qtyChange)) { showToast("Enter item name and quantity.", true); return; }
+      try {
+        await fetch(`${API_URL}/stock/adjust`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemName, hsn, unit, qtyChange }) });
+        document.getElementById("stk_name").value = ""; document.getElementById("stk_hsn").value = ""; document.getElementById("stk_qty").value = ""; loadStockFromDB();
+        showToast("✅ Stock updated!");
+      } catch (err) { showToast("Failed to update stock.", true); }
+    }
+
+    // --- ALL GST BILLS REGISTER ---
+    async function loadAllGstBillsFromDB() {
+      const tbody = document.getElementById("all-gst-tbody");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px;">Loading all GST bills...</td></tr>`;
+      await loadHospitalsFromDB();
+      try {
+        const res = await fetch(`${API_URL}/invoices`);
+        const data = await res.json();
+        allGstBillsCache = data.invoices || [];
+      } catch (err) { allGstBillsCache = []; }
+      renderAllGstBills();
+    }
+    function renderAllGstBills() {
+      const tbody = document.getElementById("all-gst-tbody");
+      if (!tbody) return;
+      const hFilter = document.getElementById("gst_filter_hosp")?.value || "all";
+      const mFilter = document.getElementById("gst_filter_mode")?.value || "all";
+      const q = (document.getElementById("gst_search")?.value || "").trim().toLowerCase();
+      let list = allGstBillsCache.slice();
+      if (hFilter !== "all") list = list.filter(i => i.hospitalId === hFilter);
+      if (mFilter !== "all") list = list.filter(i => (mFilter === "separate" ? (i.taxMode === "separate" || i.taxMode === "exclusive") : i.taxMode === mFilter));
+      if (q) list = list.filter(i => (i.invoiceNo || "").toLowerCase().includes(q) || (i.patientName || "").toLowerCase().includes(q) || (i.hospitalName || "").toLowerCase().includes(q));
+
+      let sumTotal = 0, sumTax = 0;
+      tbody.innerHTML = "";
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:22px;">No GST bills found.</td></tr>`;
+      } else {
+        list.forEach(inv => {
+          const total = Number(inv.grandTotal || 0);
+          sumTotal += total;
+          if ((inv.taxMode === "separate" || inv.taxMode === "exclusive") && inv.gstRate) {
+            sumTax += (total - (total / (1 + Number(inv.gstRate) / 100)));
+          }
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHtml(inv.date)}</td>
+            <td class="inv-no-cell">${escapeHtml(inv.invoiceNo)}</td>
+            <td>${escapeHtml(inv.hospitalName || inv.hospitalId)}</td>
+            <td>${escapeHtml(inv.patientName) || "—"}</td>
+            <td>${formatTaxBadge(inv)}</td>
+            <td style="text-align:right; font-weight:700;"><span class="rupee">₹</span>${total.toFixed(2)}</td>
+            <td style="text-align:center;"><button type="button" class="btn-link btn-navy" style="padding:4px 8px; font-size:11px;" onclick="openBillFromGstList('${inv.hospitalId}', '${inv.id}')">Open</button></td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      document.getElementById("gst_sum_count").innerText = list.length;
+      document.getElementById("gst_sum_total").innerHTML = `<span class="rupee">₹</span>${sumTotal.toFixed(2)}`;
+      document.getElementById("gst_sum_tax").innerHTML = `<span class="rupee">₹</span>${sumTax.toFixed(2)}`;
+    }
+    async function openBillFromGstList(hId, invId) {
+      activeHospitalId = hId;
+      await loadHospitalInvoicesFromDB();
+      window.location.hash = "page-5";
+      setTimeout(() => loadInvoiceForEdit(invId, true), 120);
+    }
+
+    // --- AUTO-UPDATE CHECKER ---
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch(`${API_URL}/check-update`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.updateAvailable) {
+          pendingUpdateData = data;
+          document.getElementById("upd_ver_text").innerText = `v${data.currentVersion} → v${data.latestVersion}`;
+          document.getElementById("upd_notes_text").innerText = data.notes || "New features & improvements ready.";
+          document.getElementById("update-modal").style.display = "flex";
+        }
+      } catch (err) {}
+    }
+
+    async function installAppUpdate() {
+      if (!pendingUpdateData) return;
+      const btn = document.getElementById("btn_do_update");
+      btn.innerText = "Updating...";
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_URL}/apply-update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            indexUrl: pendingUpdateData.indexUrl,
+            mainUrl: pendingUpdateData.mainUrl
+          })
+        });
+        if (!res.ok) throw new Error("Update failed");
+        document.getElementById("update-modal").style.display = "none";
+        showToast("✅ Update installed! Restart Arnab Enterprise to load new version.");
+      } catch (err) {
+        showToast("❌ Update failed. Check internet connection.", true);
+        btn.innerText = "Update Now";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
