@@ -2,12 +2,171 @@ import os
 import sqlite3
 import json
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Any
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_NAME = os.path.join(BASE_DIR, "billing.db")
+CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+
+CURRENT_VERSION = "1.0"
+VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
+
+# ==================== SUPABASE SYNC HELPERS ====================
+def load_supabase_config():
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+def push_bill_to_supabase(bill_id, invoice_no, hospital_name, bill_date, total_amount, full_data_dict):
+    """Customer ba Admin bill save korle cloud-e auto-push korbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return False
+
+    endpoint = f"{url}/rest/v1/bills"
+    payload = {
+        "id": str(bill_id),
+        "invoice_no": str(invoice_no),
+        "hospital_name": str(hospital_name),
+        "bill_date": str(bill_date),
+        "total_amount": float(total_amount or 0),
+        "data_json": full_data_dict,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=data, method="POST")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Prefer", "resolution=merge-duplicates")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status in (200, 201, 204)
+    except Exception as e:
+        print("Supabase push error (offline?):", e)
+        return False
+
+def delete_bill_from_supabase(bill_id):
+    """Bill delete korle cloud thekeo delete korbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return False
+
+    endpoint = f"{url}/rest/v1/bills?id=eq.{bill_id}"
+    req = urllib.request.Request(endpoint, method="DELETE")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status in (200, 204)
+    except Exception as e:
+        print("Supabase delete error (offline?):", e)
+        return False
+
+def pull_bills_from_supabase():
+    """Supabase theke sob latest bill niye asbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return []
+
+    endpoint = f"{url}/rest/v1/bills?select=*&order=updated_at.desc"
+    req = urllib.request.Request(endpoint, method="GET")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print("Supabase pull error (offline?):", e)
+        return []
+
+def sync_pull_into_local_db():
+    """Supabase theke sob bill ene local SQLite database-e merge korbe"""
+    remote_bills = pull_bills_from_supabase()
+    if not remote_bills:
+        return 0
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    synced = 0
+
+    for row in remote_bills:
+        data = row.get("data_json")
+        if not data or not isinstance(data, dict):
+            continue
+
+        inv_id = data.get("id") or row.get("id")
+        if not inv_id:
+            continue
+
+        cursor.execute("""
+            INSERT OR REPLACE INTO invoices
+            (id, hospitalId, invoiceNo, date, challanNo, challanDate, orderNo, orderDate,
+             pos, posDate, partyMode, patientName, manualDetails, admissionNo, bedNo, doctors,
+             taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            inv_id,
+            data.get("hospitalId", "h1"),
+            data.get("invoiceNo", ""),
+            data.get("date", ""),
+            data.get("challanNo", ""),
+            data.get("challanDate", ""),
+            data.get("orderNo", ""),
+            data.get("orderDate", ""),
+            data.get("pos", ""),
+            data.get("posDate", ""),
+            data.get("partyMode", "patient"),
+            data.get("patientName", ""),
+            data.get("manualDetails", ""),
+            data.get("admissionNo", ""),
+            data.get("bedNo", ""),
+            data.get("doctors", ""),
+            data.get("taxMode", "inclusive"),
+            float(data.get("gstRate", 0.0) or 0.0),
+            data.get("defaultHsn", "9954"),
+            data.get("extraHsn", ""),
+            float(data.get("discount", 0.0) or 0.0),
+            data.get("copyType", "ORIGINAL FOR RECIPIENT"),
+            float(data.get("grandTotal", 0.0) or 0.0),
+            json.dumps(data.get("items", []))
+        ))
+
+        party_label = (data.get("patientName") or "").strip() or data.get("invoiceNo", "")
+        cursor.execute("""
+            INSERT OR REPLACE INTO ledger
+            (id, hospitalId, date, invoiceNo, particulars, debit, credit, entryType)
+            VALUES (?, ?, ?, ?, ?, ?, 0, 'INVOICE')
+        """, (
+            f"LED-{inv_id}",
+            data.get("hospitalId", "h1"),
+            data.get("date", ""),
+            data.get("invoiceNo", ""),
+            f"Tax Invoice - {party_label}",
+            float(data.get("grandTotal", 0.0) or 0.0)
+        ))
+        synced += 1
+
+    conn.commit()
+    conn.close()
+    return synced
+
+# ==================== FASTAPI APP ====================
 app = FastAPI()
 
 app.add_middleware(
@@ -17,12 +176,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-CURRENT_VERSION = "1.0"
-VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_NAME = os.path.join(BASE_DIR, "billing.db")
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -212,6 +365,11 @@ def home():
         "db_path": DB_NAME
     }
 
+@app.get("/sync-now")
+def sync_now():
+    count = sync_pull_into_local_db()
+    return {"synced_bills": count, "message": f"{count} bill(s) synced from Supabase!"}
+
 @app.get("/hospitals")
 def get_hospitals():
     conn = sqlite3.connect(DB_NAME)
@@ -263,6 +421,8 @@ def delete_hospital(hospital_id: str):
 
 @app.get("/invoices")
 def get_all_invoices():
+    # App open/refresh korle automatic Supabase theke pull kore nebe
+    sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute("""
@@ -334,9 +494,27 @@ def save_invoice(inv: Invoice):
         f"Tax Invoice - {party_label}", inv.grandTotal
     ))
 
+    # Hospital name ber kora (Supabase-er jonno)
+    hospital_name = inv.hospitalId
+    cursor.execute("SELECT name FROM hospitals WHERE id = ?", (inv.hospitalId,))
+    h_row = cursor.fetchone()
+    if h_row:
+        hospital_name = h_row[0]
+
     conn.commit()
     conn.close()
-    return {"message": "Invoice saved! Ledger & Stock updated automatically.", "id": inv.id}
+
+    # Supabase-e auto-push
+    push_bill_to_supabase(
+        bill_id=inv.id,
+        invoice_no=inv.invoiceNo,
+        hospital_name=hospital_name,
+        bill_date=inv.date,
+        total_amount=inv.grandTotal,
+        full_data_dict=inv.model_dump()
+    )
+
+    return {"message": "Invoice saved! Ledger, Stock & Cloud Sync updated.", "id": inv.id}
 
 @app.delete("/invoices/{inv_id}")
 def delete_invoice(inv_id: str):
@@ -353,7 +531,11 @@ def delete_invoice(inv_id: str):
 
     conn.commit()
     conn.close()
-    return {"message": "Invoice deleted, Ledger removed & Stock restored!"}
+
+    # Supabase thekeo delete
+    delete_bill_from_supabase(inv_id)
+
+    return {"message": "Invoice deleted, Ledger removed, Stock restored & Cloud synced!"}
 
 @app.get("/ledger/{hospital_id}")
 def get_ledger(hospital_id: str):
