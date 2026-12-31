@@ -12,7 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "billing.db")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
-CURRENT_VERSION = "1.3"
+CURRENT_VERSION = "1.4"
 VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
 
 # ==================== SUPABASE SYNC HELPERS ====================
@@ -96,7 +96,7 @@ def pull_bills_from_supabase():
         return []
 
 def sync_pull_into_local_db():
-    """Supabase theke sob bill ene local SQLite database-e merge korbe"""
+    """Supabase theke sob bill O hospital ene local SQLite database-e merge korbe"""
     remote_bills = pull_bills_from_supabase()
     if not remote_bills:
         return 0
@@ -114,6 +114,17 @@ def sync_pull_into_local_db():
         if not inv_id:
             continue
 
+        hosp_id = data.get("hospitalId", "h1")
+        hosp_name = (row.get("hospital_name") or "").strip() or hosp_id
+
+        # FIX 1: Missing hospital auto-create kora local SQLite-e
+        cursor.execute("SELECT id FROM hospitals WHERE id = ?", (hosp_id,))
+        if not cursor.fetchone():
+            cursor.execute(
+                "INSERT OR IGNORE INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)",
+                (hosp_id, hosp_name, "")
+            )
+
         cursor.execute("""
             INSERT OR REPLACE INTO invoices
             (id, hospitalId, invoiceNo, date, challanNo, challanDate, orderNo, orderDate,
@@ -122,7 +133,7 @@ def sync_pull_into_local_db():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             inv_id,
-            data.get("hospitalId", "h1"),
+            hosp_id,
             data.get("invoiceNo", ""),
             data.get("date", ""),
             data.get("challanNo", ""),
@@ -154,7 +165,7 @@ def sync_pull_into_local_db():
             VALUES (?, ?, ?, ?, ?, ?, 0, 'INVOICE')
         """, (
             f"LED-{inv_id}",
-            data.get("hospitalId", "h1"),
+            hosp_id,
             data.get("date", ""),
             data.get("invoiceNo", ""),
             f"Tax Invoice - {party_label}",
@@ -372,6 +383,8 @@ def sync_now():
 
 @app.get("/hospitals")
 def get_hospitals():
+    # FIX 2: Bills Log khullei automatic Supabase theke hospital + bill pull hobe
+    sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute("SELECT id, name, defaultDoctors FROM hospitals ORDER BY rowid ASC")
@@ -421,7 +434,6 @@ def delete_hospital(hospital_id: str):
 
 @app.get("/invoices")
 def get_all_invoices():
-    # App open/refresh korle automatic Supabase theke pull kore nebe
     sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -445,6 +457,8 @@ def get_all_invoices():
 
 @app.get("/invoices/{hospital_id}")
 def get_invoices(hospital_id: str):
+    # FIX 2: Specific hospital open korleo latest cloud bill pull hobe
+    sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute("""
@@ -494,7 +508,6 @@ def save_invoice(inv: Invoice):
         f"Tax Invoice - {party_label}", inv.grandTotal
     ))
 
-    # Hospital name ber kora (Supabase-er jonno)
     hospital_name = inv.hospitalId
     cursor.execute("SELECT name FROM hospitals WHERE id = ?", (inv.hospitalId,))
     h_row = cursor.fetchone()
@@ -504,7 +517,6 @@ def save_invoice(inv: Invoice):
     conn.commit()
     conn.close()
 
-    # Supabase-e auto-push
     push_bill_to_supabase(
         bill_id=inv.id,
         invoice_no=inv.invoiceNo,
@@ -532,7 +544,6 @@ def delete_invoice(inv_id: str):
     conn.commit()
     conn.close()
 
-    # Supabase thekeo delete
     delete_bill_from_supabase(inv_id)
 
     return {"message": "Invoice deleted, Ledger removed, Stock restored & Cloud synced!"}
