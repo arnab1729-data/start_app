@@ -327,8 +327,8 @@
     .tax-pill.off { background: #f1f5f9; color: #475569; }
     .tax-pill.separate { background: #dcfce7; color: #15803d; }
 
-    /* ==================== PAGE 5: SIDE-BY-SIDE STUDIO ==================== */
-    #page-5 { padding: 0; height: calc(100vh - 56px); overflow: hidden; }
+    /* ==================== PAGE 5 & PAGE 9: SIDE-BY-SIDE STUDIO ==================== */
+    #page-5, #page-9 { padding: 0; height: calc(100vh - 56px); overflow: hidden; }
     .workspace-split { display: grid; grid-template-columns: 470px 1fr; height: 100%; width: 100%; overflow: hidden; }
     .editor-pane { background: #f8fafc; border-right: 1px solid var(--border-ui); display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     .editor-scroll { flex: 1; overflow-y: auto; padding: 14px 16px 24px 16px; }
@@ -394,6 +394,18 @@
     .item-card-bottom { display: grid; grid-template-columns: 1.05fr 0.75fr 1fr 1.25fr; gap: 6px; align-items: start; }
     .item-card-bottom label { display: block; font-size: 9.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; }
 
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin: 7px 0;
+      cursor: pointer;
+    }
+    .check-row input { width: auto; margin-top: 2px; }
+
     .editor-footer { background: #ffffff; border-top: 1px solid var(--border-ui); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.05); }
     .live-total-box small { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
     .live-total-box strong { font-size: 19px; font-weight: 800; color: var(--primary-navy); }
@@ -411,7 +423,7 @@
     .zoom-btn { background: rgba(255, 255, 255, 0.1); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 5px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .zoom-btn:hover { background: rgba(255, 255, 255, 0.22); }
     .preview-stage { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 20px; }
-    #preview-scale-wrap { transform-origin: top center; transition: transform 0.12s ease-out; }
+    #preview-scale-wrap, #sticker-preview-scale-wrap { transform-origin: top center; transition: transform 0.12s ease-out; }
 
     /* ==================== OFFICIAL A4 PRINT SHEET ==================== */
     .invoice-container {
@@ -434,7 +446,7 @@
       color: #000000; font-size: 14.5px; font-weight: 800; padding: 2px 34px; letter-spacing: 2.2px;
     }
 
-    .meta-box, .meta-box *, .goods-wrapper, .goods-wrapper *, .calc-box, .calc-box *, .bottom-info-box, .bottom-info-box * {
+    .meta-box, .meta-box *, .goods-wrapper, .goods-wrapper *, .calc-box, .calc-box *, .bottom-info-box, .bottom-info-box *, .sticker-body, .sticker-body * {
       font-family: 'Cambria Math', 'Cambria', Georgia, serif !important;
     }
 
@@ -478,6 +490,86 @@
     .signature-container { padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
     .stamp-zone { height: 92px; }
     .sign-line { display: inline-block; border-top: 1.4px solid #000000; width: 180px; text-align: center; padding-top: 4px; font-weight: bold; color: #000000; font-size: 12px; margin-left: auto; }
+
+    /* STICKER BILL INNER STYLES */
+    .sticker-ref-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 18px;
+      border-bottom: 1.5px solid #000000;
+      background-color: #f3f4f6 !important;
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: 'Cambria Math', 'Cambria', Georgia, serif !important;
+    }
+    .sticker-body {
+      flex: 1;
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      font-size: 14px;
+      color: #000000;
+    }
+    table.sticker-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+    }
+    table.sticker-table td {
+      padding: 12px 14px;
+      border: 1.2px solid #000000;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    table.sticker-table td.lbl {
+      width: 34%;
+      font-weight: 800;
+      background-color: #e5e7eb !important;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+    }
+    table.sticker-table td.val {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 14.5px;
+    }
+    .sticker-make-tag {
+      display: inline-block;
+      border: 1.5px solid #000000;
+      padding: 3px 12px;
+      font-weight: 800;
+      background-color: #f9fafb !important;
+    }
+    .sticker-decl-box {
+      border: 1.5px solid #000000;
+      padding: 16px 20px;
+      background-color: #fafafa !important;
+      line-height: 1.65;
+    }
+    .sticker-decl-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      border-bottom: 1.2px dashed #000000;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+    .sticker-decl-box p {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 8px 0;
+    }
+    .sticker-closing {
+      margin-top: auto;
+      padding-top: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      font-weight: 600;
+    }
 
     /* ==================== DARK THEME ==================== */
     body.dark-mode {
@@ -527,7 +619,8 @@
     body.dark-mode .profile-meta-box span,
     body.dark-mode .toolbar-card label,
     body.dark-mode .toolbar-card strong,
-    body.dark-mode .inv-no-cell { color: #f8fafc !important; }
+    body.dark-mode .inv-no-cell,
+    body.dark-mode .check-row { color: #f8fafc !important; }
     body.dark-mode .form-group label,
     body.dark-mode .item-card-bottom label { color: #cbd5e1 !important; }
     body.dark-mode .form-group input,
@@ -590,7 +683,7 @@
         background: #ffffff !important;
         color: #000000 !important;
       }
-      #app-viewport, #page-5, .workspace-split, .preview-pane, .preview-stage, #preview-scale-wrap {
+      #app-viewport, .workspace-split, .preview-pane, .preview-stage, #preview-scale-wrap, #sticker-preview-scale-wrap {
         display: block !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -601,7 +694,7 @@
         transform: none !important;
       }
       .app-page { display: none !important; }
-      #page-5 { display: block !important; }
+      .app-page.active { display: block !important; padding: 0 !important; }
       .invoice-container {
         width: 100% !important;
         height: 274mm !important;
@@ -635,6 +728,7 @@
         <a href="#page-3" class="breadcrumb-pill" id="crumb-3">Dashboard</a>
         <a href="#page-4" class="breadcrumb-pill" id="crumb-4">Bills Log</a>
         <a href="#page-5" class="breadcrumb-pill" id="crumb-5">Invoice Studio</a>
+        <a href="#page-9" class="breadcrumb-pill" id="crumb-9">Sticker</a>
         <div class="nav-divider"></div>
         <a href="#page-6" class="breadcrumb-pill" id="crumb-6">Ledger</a>
         <a href="#page-7" class="breadcrumb-pill" id="crumb-7">Stock</a>
@@ -691,7 +785,7 @@
         <div class="dash-banner">
           <div>
             <h2>Arnab Enterprise Control Center</h2>
-            <p>Multi-Hospital Tax Invoicing, All GST Bills Register, Auto Ledger &amp; Implant Inventory</p>
+            <p>Multi-Hospital Tax Invoicing, All GST Bills Register, Auto Ledger, Stock &amp; Sticker Bill</p>
           </div>
           <a href="#page-5" class="btn-link btn-gold" onclick="createNewInvoice()">+ Create Instant Invoice</a>
         </div>
@@ -716,9 +810,9 @@
             <div><div class="module-icon">🏛️</div><h3>5. Account &amp; Firm Profile</h3><p>Registered GSTIN, PAN, Punjab National Bank account, and contact records.</p></div>
             <span class="live-badge">● View Profile →</span>
           </a>
-          <a href="javascript:showToast('Sticker Bill module coming in next update!', false)" class="module-card-link">
-            <div><div class="module-icon">🏷️</div><h3>6. Sticker Bill</h3><p>Generate OT tray stickers, UDI barcode labels, and consignment markers.</p></div>
-            <span class="soon-badge">Planned Module</span>
+          <a href="#page-9" class="module-card-link live">
+            <div><div class="module-icon">🏷️</div><h3>6. Sticker Bill</h3><p>Official A4 implant sticker declaration with matching tax invoice header &amp; footer.</p></div>
+            <span class="live-badge">● Open Sticker Studio →</span>
           </a>
         </div>
       </div>
@@ -1073,6 +1167,192 @@
       </div>
     </div>
 
+    <!-- PAGE 9: STICKER BILL / IMPLANT DECLARATION STUDIO -->
+    <div id="page-9" class="app-page">
+      <div class="workspace-split">
+        <div class="editor-pane">
+          <div class="editor-scroll">
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>1. Reference &amp; Date</span><span style="font-size: 10px; color: var(--clinical-teal);">LIVE SYNC</span></div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Ref No.</label>
+                  <input type="text" id="stk_bill_ref" value="463" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="text" id="stk_bill_date" placeholder="DD/MM/YYYY" oninput="renderStickerBill()" />
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>2. Patient &amp; Hospital Details</span></div>
+              <div class="form-grid-2">
+                <div class="form-group full">
+                  <label>Patient Name</label>
+                  <input type="text" id="stk_bill_patient" placeholder="e.g. MUSLIMA BIBI" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group">
+                  <label>ID Type</label>
+                  <select id="stk_bill_idType" onchange="renderStickerBill()">
+                    <option value="REG NO">REG NO</option>
+                    <option value="IP NO">IP NO</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>ID Number</label>
+                  <input type="text" id="stk_bill_idVal" placeholder="e.g. A-004029/26-27" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group">
+                  <label>NMHK No. (Optional)</label>
+                  <input type="text" id="stk_bill_nmhk" placeholder="e.g. 2626168" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group">
+                  <label>Bed No. (Optional)</label>
+                  <input type="text" id="stk_bill_bed" placeholder="e.g. EW.408" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group full">
+                  <label>Admitted In (Hospital)</label>
+                  <input type="text" id="stk_bill_hospital" list="stickerHospList" placeholder="e.g. ARTI HOSPITAL" oninput="renderStickerBill()" />
+                  <datalist id="stickerHospList">
+                    <option value="ARTI HOSPITAL"></option>
+                    <option value="UNIPON HOSPITAL & MEDICAL SCIENCES PVT.LTD."></option>
+                    <option value="NARAYAN MEMORIAL HOSPITAL"></option>
+                  </datalist>
+                </div>
+                <div class="form-group full">
+                  <label>Under Doctor</label>
+                  <input type="text" id="stk_bill_doctor" placeholder="e.g. DR. RITESH KUMAR SINHA" oninput="renderStickerBill()" />
+                </div>
+                <div class="form-group full">
+                  <label>Implant Make / Company</label>
+                  <input type="text" id="stk_bill_make" list="stickerMakeList" value="SAFFRON ORTHO CARE PVT. LTD" oninput="renderStickerBill()" />
+                  <datalist id="stickerMakeList">
+                    <option value="SAFFRON ORTHO CARE PVT. LTD"></option>
+                    <option value="NEW SIGMA MAKE"></option>
+                  </datalist>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-card">
+              <div class="editor-card-title"><span>3. Declaration Notes</span></div>
+              <label class="check-row">
+                <input type="checkbox" id="stk_chk_unsterile" checked onchange="renderStickerBill()" />
+                <span>This implant is an unsterile item; here, the cover is disposable, so stickers are not available.</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="stk_chk_titanium" onchange="renderStickerBill()" />
+                <span>This implant is made of titanium and is compatible with MRI scans.</span>
+              </label>
+              <div class="form-group full" style="margin-top: 8px;">
+                <label>Extra Remarks (Optional)</label>
+                <textarea id="stk_bill_extra" placeholder="Any extra note if needed..." oninput="renderStickerBill()"></textarea>
+              </div>
+            </div>
+
+          </div>
+          <div class="editor-footer">
+            <div class="live-total-box"><small>Sticker Ref No.</small><strong id="stk_footer_ref">463</strong></div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn-link btn-light" onclick="clearStickerForm()">Reset</button>
+              <button type="button" class="btn-link btn-navy" onclick="window.print()">🖨️ Print A4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-pane">
+          <div class="preview-toolbar">
+            <span>🏷️ LIVE A4 STICKER DECLARATION PREVIEW — Official Standard Layout</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" onclick="adjustStickerZoom(-0.08)">−</button>
+              <button type="button" class="zoom-btn" id="sticker_zoom_label" onclick="fitStickerPreview()">Auto Fit</button>
+              <button type="button" class="zoom-btn" onclick="adjustStickerZoom(0.08)">+</button>
+            </div>
+          </div>
+          <div class="preview-stage" id="sticker-preview-stage">
+            <div id="sticker-preview-scale-wrap">
+              <div class="invoice-container">
+                <div class="header-box">
+                  <div class="copy-type-label">ORIGINAL FOR RECIPIENT</div>
+                  <div class="company-title">ARNAB ENTERPRISE</div>
+                  <div class="company-sub">SURGICAL INSTRUMENT, IMPLANT SUPPLIERS &amp; GENERAL ORDER SUPPLIER</div>
+                  <div class="company-address">22/2 Banerjee Para Road, Behala, Kolkata - 700060<br/>Mobile No.: 9331048508 / 9836221417 &nbsp;|&nbsp; E-mail: enterprisearnav@gmail.com</div>
+                  <div class="tax-badge-wrap"><span class="tax-badge">STICKER DECLARATION</span></div>
+                </div>
+
+                <div class="sticker-ref-bar">
+                  <span>REF NO.: <span id="out_stk_ref">463</span></span>
+                  <span>DATE: <span id="out_stk_date"></span></span>
+                </div>
+
+                <div class="sticker-body">
+                  <table class="sticker-table">
+                    <tr>
+                      <td class="lbl">Admitted In</td>
+                      <td class="val" id="out_stk_hospital">—</td>
+                    </tr>
+                    <tr>
+                      <td class="lbl">Patient Name</td>
+                      <td class="val" id="out_stk_patient">—</td>
+                    </tr>
+                    <tr>
+                      <td class="lbl" id="out_stk_idType">REG NO</td>
+                      <td class="val" id="out_stk_idVal">—</td>
+                    </tr>
+                    <tr id="row_stk_nmhk" style="display: none;">
+                      <td class="lbl">NMHK No.</td>
+                      <td class="val" id="out_stk_nmhk"></td>
+                    </tr>
+                    <tr id="row_stk_bed" style="display: none;">
+                      <td class="lbl">Bed No.</td>
+                      <td class="val" id="out_stk_bed"></td>
+                    </tr>
+                    <tr>
+                      <td class="lbl">Under Doctor</td>
+                      <td class="val" id="out_stk_doctor">—</td>
+                    </tr>
+                    <tr>
+                      <td class="lbl">Implant Make / Company</td>
+                      <td class="val"><span class="sticker-make-tag" id="out_stk_make">SAFFRON ORTHO CARE PVT. LTD</span></td>
+                    </tr>
+                  </table>
+
+                  <div class="sticker-decl-box">
+                    <div class="sticker-decl-title">Declaration / Note</div>
+                    <p id="out_stk_unsterile">This implant is an unsterile item; here, the cover is disposable, so stickers are not available.</p>
+                    <p id="out_stk_titanium" style="display: none;">This implant is made of titanium and is compatible with MRI scans.</p>
+                    <p id="out_stk_extra" style="display: none;"></p>
+                  </div>
+
+                  <div class="sticker-closing">
+                    <div>Thanking you,</div>
+                    <div>Yours faithfully,</div>
+                  </div>
+                </div>
+
+                <div class="bottom-info-box">
+                  <div class="company-bank-merged">
+                    <h4>COMPANY &amp; BANK DETAILS</h4>
+                    <div><strong>GST No:</strong> 19AJJPM8216CIZ6 &nbsp;|&nbsp; <strong>PAN:</strong> AJJPM8216C</div>
+                    <div><strong>Bank:</strong> PUNJAB NATIONAL BANK</div>
+                    <div><strong>A/C NO:</strong> 0717050009201 &nbsp;|&nbsp; <strong>IFSC CODE:</strong> PUNB0071720</div>
+                  </div>
+                  <div class="signature-container">
+                    <div style="font-weight: bold; font-size: 12.5px;">For ARNAB ENTERPRISE</div>
+                    <div class="stamp-zone"></div>
+                    <div class="sign-line">Authorized Signature</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- AUTO UPDATE POPUP -->
@@ -1099,6 +1379,7 @@
     let currentGstRate = 18;
     let currentPartyMode = "patient";
     let previewScale = 0.8;
+    let stickerPreviewScale = 0.8;
     let toastTimer = null;
     let pendingUpdateData = null;
 
@@ -1311,7 +1592,7 @@
       }
     }
 
-    // --- PREVIEW ZOOM ---
+    // --- PREVIEW ZOOM (INVOICE & STICKER) ---
     function fitPreview() {
       const stage = document.getElementById("preview-stage");
       const wrap = document.getElementById("preview-scale-wrap");
@@ -1329,7 +1610,29 @@
       }
       if (lbl) lbl.innerText = `${Math.round(previewScale * 100)}%`;
     }
-    window.addEventListener("resize", () => { if (window.location.hash === "#page-5") fitPreview(); });
+
+    function fitStickerPreview() {
+      const stage = document.getElementById("sticker-preview-stage");
+      const wrap = document.getElementById("sticker-preview-scale-wrap");
+      if (!stage || !wrap) return;
+      stickerPreviewScale = Math.min(1, Math.max(0.55, (stage.clientWidth - 44) / 741));
+      applyStickerZoom();
+    }
+    function adjustStickerZoom(delta) { stickerPreviewScale = Math.min(1.25, Math.max(0.5, stickerPreviewScale + delta)); applyStickerZoom(); }
+    function applyStickerZoom() {
+      const wrap = document.getElementById("sticker-preview-scale-wrap");
+      const lbl = document.getElementById("sticker_zoom_label");
+      if (wrap) {
+        wrap.style.transform = `scale(${stickerPreviewScale})`;
+        wrap.style.marginBottom = `${(stickerPreviewScale - 1) * 1050}px`;
+      }
+      if (lbl) lbl.innerText = `${Math.round(stickerPreviewScale * 100)}%`;
+    }
+
+    window.addEventListener("resize", () => {
+      if (window.location.hash === "#page-5") fitPreview();
+      if (window.location.hash === "#page-9") fitStickerPreview();
+    });
 
     // --- PARTY & GST SWITCHES ---
     function setPartyMode(mode) {
@@ -1381,6 +1684,13 @@
       }
       if (hash === "page-7") loadStockFromDB();
       if (hash === "page-8") loadAllGstBillsFromDB();
+      if (hash === "page-9") {
+        if (!document.getElementById("stk_bill_date").value) {
+          document.getElementById("stk_bill_date").value = getTodayStr();
+        }
+        renderStickerBill();
+        setTimeout(fitStickerPreview, 40);
+      }
     }
 
     function updateBreadcrumbs(pageId) {
@@ -1407,6 +1717,59 @@
       else routePage();
       setTimeout(checkForAppUpdate, 1200);
     });
+
+    // --- STICKER BILL LOGIC ---
+    function renderStickerBill() {
+      const ref = document.getElementById("stk_bill_ref").value.trim() || "—";
+      const date = document.getElementById("stk_bill_date").value.trim() || getTodayStr();
+      const patient = document.getElementById("stk_bill_patient").value.trim() || "—";
+      const idType = document.getElementById("stk_bill_idType").value;
+      const idVal = document.getElementById("stk_bill_idVal").value.trim() || "—";
+      const nmhk = document.getElementById("stk_bill_nmhk").value.trim();
+      const bed = document.getElementById("stk_bill_bed").value.trim();
+      const hosp = document.getElementById("stk_bill_hospital").value.trim() || "—";
+      const doc = document.getElementById("stk_bill_doctor").value.trim() || "—";
+      const make = document.getElementById("stk_bill_make").value.trim() || "—";
+      const extra = document.getElementById("stk_bill_extra").value.trim();
+
+      document.getElementById("stk_footer_ref").innerText = ref;
+      document.getElementById("out_stk_ref").innerText = ref;
+      document.getElementById("out_stk_date").innerText = date;
+      document.getElementById("out_stk_patient").innerText = patient;
+      document.getElementById("out_stk_idType").innerText = idType;
+      document.getElementById("out_stk_idVal").innerText = idVal;
+      document.getElementById("out_stk_hospital").innerText = hosp;
+      document.getElementById("out_stk_doctor").innerText = doc;
+      document.getElementById("out_stk_make").innerText = make;
+
+      document.getElementById("row_stk_nmhk").style.display = nmhk ? "" : "none";
+      document.getElementById("out_stk_nmhk").innerText = nmhk;
+
+      document.getElementById("row_stk_bed").style.display = bed ? "" : "none";
+      document.getElementById("out_stk_bed").innerText = bed;
+
+      document.getElementById("out_stk_unsterile").style.display = document.getElementById("stk_chk_unsterile").checked ? "block" : "none";
+      document.getElementById("out_stk_titanium").style.display = document.getElementById("stk_chk_titanium").checked ? "block" : "none";
+
+      const extraEl = document.getElementById("out_stk_extra");
+      extraEl.style.display = extra ? "block" : "none";
+      extraEl.innerText = extra;
+    }
+
+    function clearStickerForm() {
+      const curRef = parseInt(document.getElementById("stk_bill_ref").value, 10);
+      document.getElementById("stk_bill_ref").value = isNaN(curRef) ? "463" : String(curRef + 1);
+      document.getElementById("stk_bill_date").value = getTodayStr();
+      document.getElementById("stk_bill_patient").value = "";
+      document.getElementById("stk_bill_idVal").value = "";
+      document.getElementById("stk_bill_nmhk").value = "";
+      document.getElementById("stk_bill_bed").value = "";
+      document.getElementById("stk_bill_extra").value = "";
+      document.getElementById("stk_chk_unsterile").checked = true;
+      document.getElementById("stk_chk_titanium").checked = false;
+      renderStickerBill();
+      showToast("Sticker form reset & Ref No. incremented!");
+    }
 
     // --- BILLS LOG ---
     async function loadHospitalInvoicesFromDB() {
