@@ -224,7 +224,7 @@
     .soon-badge { display: inline-block; margin-top: 14px; font-size: 10.5px; font-weight: 600; color: #94a3b8; }
 
     /* PAGES 4, 6, 7, 8: TABLES */
-    .hosp-section { max-width: 1120px; margin: 0 auto; }
+    .hosp-section { max-width: 1180px; margin: 0 auto; }
     .toolbar-card {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       background: #ffffff; padding: 14px 18px; border-radius: 12px;
@@ -232,6 +232,79 @@
     }
     .toolbar-card select, .toolbar-card input {
       padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; outline: none; background: #f8fafc; transition: all 0.15s;
+    }
+
+    /* CLICKABLE HOSPITAL LIST LAYOUT (PAGE 4) */
+    .hosp-split-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .hosp-sidebar-card {
+      background: #ffffff;
+      border: 1px solid var(--border-ui);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .hosp-sidebar-header {
+      background: #0b1f3a;
+      color: #f8fafc;
+      padding: 11px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hosp-list-items {
+      max-height: calc(100vh - 220px);
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hosp-list-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      line-height: 1.35;
+    }
+    .hosp-list-btn:hover {
+      background: #eef2ff;
+      border-color: #93c5fd;
+    }
+    .hosp-list-btn.active {
+      background: linear-gradient(135deg, #0b1f3a, #173a66);
+      color: #ffffff;
+      border-color: #0b1f3a;
+      box-shadow: 0 4px 12px rgba(11, 31, 58, 0.22);
+    }
+    .selected-hosp-banner {
+      background: #ffffff;
+      border: 1px solid var(--border-ui);
+      border-left: 4px solid var(--clinical-teal);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
@@ -420,12 +493,28 @@
     body.dark-mode .editor-footer,
     body.dark-mode .summary-card,
     body.dark-mode .table-card,
+    body.dark-mode .hosp-sidebar-card,
+    body.dark-mode .selected-hosp-banner,
     body.dark-mode .module-card-link,
     body.dark-mode .brand-hero-card,
     body.dark-mode .profile-meta-box {
       background: #1e293b !important;
       border-color: #334155 !important;
       color: #f1f5f9 !important;
+    }
+    body.dark-mode .hosp-list-btn {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .hosp-list-btn:hover {
+      background: #1e3a5f !important;
+      border-color: #38bdf8 !important;
+    }
+    body.dark-mode .hosp-list-btn.active {
+      background: linear-gradient(135deg, #0f766e, #0d9488) !important;
+      border-color: #2dd4bf !important;
+      color: #ffffff !important;
     }
     body.dark-mode .brand-hero-card .company-title,
     body.dark-mode .brand-hero-card .company-sub { color: #f8fafc !important; }
@@ -469,7 +558,7 @@
     body.dark-mode .gst-rate-box { background: #0f292a; border-color: #115e59; }
     body.dark-mode .gst-rate-box span { color: #5eead4 !important; }
 
-/* ==================== BALANCED PUNCH-SAFE A4 PRINT (NO DATE/LINK) ==================== */
+    /* ==================== BALANCED PUNCH-SAFE A4 PRINT (NO DATE/LINK) ==================== */
     @page {
       size: A4 portrait;
       margin: 0;
@@ -495,7 +584,7 @@
         width: 100% !important;
         height: auto !important;
         margin: 0 !important;
-        padding: 10mm 11mm 10mm 15mm !important; /* Top 10mm | Right 11mm | Bottom 10mm | Left 15mm */
+        padding: 10mm 11mm 10mm 15mm !important;
         box-sizing: border-box !important;
         overflow: visible !important;
         background: #ffffff !important;
@@ -635,36 +724,51 @@
       </div>
     </div>
 
-    <!-- PAGE 4: BILLS LOG -->
+    <!-- PAGE 4: BILLS LOG (CLICKABLE HOSPITAL LIST) -->
     <div id="page-4" class="app-page">
       <div class="hosp-section">
         <div class="toolbar-card">
-          <label style="font-weight: 700; font-size: 12.5px; color: var(--primary-navy);">Hospital:</label>
-          <select id="select_hospital" onchange="changeHospital(this.value)" style="font-weight: 600; min-width: 240px;"></select>
           <button type="button" class="btn-link btn-navy" onclick="openAddHospitalPrompt()">+ Add Hospital</button>
-          <button type="button" class="btn-link btn-teal" onclick="openEditHospitalPrompt()">✎ Edit Hospital</button>
-          <button type="button" class="btn-link btn-danger" onclick="deleteSelectedHospital()">🗑 Delete</button>
-        </div>
-        <div class="toolbar-card">
+          <button type="button" class="btn-link btn-teal" onclick="openEditHospitalPrompt()">✎ Edit Selected</button>
+          <button type="button" class="btn-link btn-danger" onclick="deleteSelectedHospital()">🗑 Delete Selected</button>
           <input type="text" id="bill_search" placeholder="🔍 Search party / patient or invoice no..." oninput="renderHospitalInvoiceLog()" style="flex: 1; min-width: 220px;" />
           <a href="#page-6" class="btn-link btn-light">📒 View Ledger</a>
           <a href="#page-5" class="btn-link btn-teal" onclick="createNewInvoice()">+ New Invoice</a>
         </div>
-        <div class="table-card">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width: 50px;">SR.</th>
-                <th>Date</th>
-                <th>Invoice No.</th>
-                <th>Party / Patient</th>
-                <th>Total Amount</th>
-                <th>GST Mode</th>
-                <th style="width: 195px; text-align: center;">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="hospital-history-tbody"></tbody>
-          </table>
+
+        <div class="hosp-split-layout">
+          <!-- Left: Clickable Hospital List -->
+          <div class="hosp-sidebar-card">
+            <div class="hosp-sidebar-header">
+              <span>Hospitals</span>
+              <span id="hosp_count_badge">0</span>
+            </div>
+            <div class="hosp-list-items" id="hospital-list-container"></div>
+          </div>
+
+          <!-- Right: Selected Hospital Bills -->
+          <div>
+            <div class="selected-hosp-banner">
+              <span id="selected_hosp_title">Select a hospital</span>
+              <span id="selected_hosp_bill_count" style="font-size: 11.5px; color: var(--clinical-teal);"></span>
+            </div>
+            <div class="table-card">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">SR.</th>
+                    <th>Date</th>
+                    <th>Invoice No.</th>
+                    <th>Party / Patient</th>
+                    <th>Total Amount</th>
+                    <th>GST Mode</th>
+                    <th style="width: 195px; text-align: center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="hospital-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -694,10 +798,8 @@
                 <div class="form-group"><label>Place of Supply Date</label><input type="text" id="in_posDate" placeholder="DD/MM/YYYY" oninput="renderInvoice()" /></div>
                 <div class="form-group full">
                   <label>Copy Label</label>
-                  <select id="in_copyType" onchange="renderInvoice()">
+                  <select id="in_copyType" onchange="renderInvoice()" disabled>
                     <option value="ORIGINAL FOR RECIPIENT" selected>ORIGINAL FOR RECIPIENT</option>
-                    <option value="DUPLICATE FOR SUPPLIER">DUPLICATE FOR SUPPLIER</option>
-                    <option value="TRIPLICATE FOR ACCOUNTS">TRIPLICATE FOR ACCOUNTS</option>
                   </select>
                 </div>
               </div>
@@ -1106,19 +1208,39 @@
       syncHospitalDropdowns();
     }
 
+    function renderHospitalListPanel() {
+      const listContainer = document.getElementById("hospital-list-container");
+      const countBadge = document.getElementById("hosp_count_badge");
+      const titleEl = document.getElementById("selected_hosp_title");
+      if (countBadge) countBadge.innerText = hospitals.length;
+      if (!listContainer) return;
+
+      listContainer.innerHTML = "";
+      hospitals.forEach(h => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `hosp-list-btn ${h.id === activeHospitalId ? 'active' : ''}`;
+        btn.innerText = h.name;
+        btn.onclick = () => changeHospital(h.id);
+        listContainer.appendChild(btn);
+      });
+
+      const activeHosp = hospitals.find(h => h.id === activeHospitalId);
+      if (titleEl) titleEl.innerText = activeHosp ? activeHosp.name : "Select a hospital";
+    }
+
     function syncHospitalDropdowns() {
       const opts = hospitals.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join("");
-      const selBill = document.getElementById("select_hospital");
       const selLed = document.getElementById("select_ledger_hospital");
       const selGst = document.getElementById("gst_filter_hosp");
 
-      if (selBill) { selBill.innerHTML = opts; selBill.value = activeHospitalId; }
       if (selLed) { selLed.innerHTML = opts; selLed.value = activeHospitalId; }
       if (selGst) {
         const prev = selGst.value || "all";
         selGst.innerHTML = `<option value="all">All Hospitals</option>` + opts;
         selGst.value = prev;
       }
+      renderHospitalListPanel();
     }
 
     async function openAddHospitalPrompt() {
@@ -1298,7 +1420,11 @@
       renderHospitalInvoiceLog();
     }
 
-    function changeHospital(hId) { activeHospitalId = hId; loadHospitalInvoicesFromDB(); }
+    function changeHospital(hId) {
+      activeHospitalId = hId;
+      renderHospitalListPanel();
+      loadHospitalInvoicesFromDB();
+    }
 
     function formatTaxBadge(inv) {
       if (inv.taxMode === "off") return `<span class="tax-pill off">GST Off</span>`;
@@ -1308,10 +1434,12 @@
 
     function renderHospitalInvoiceLog() {
       const tbody = document.getElementById("hospital-history-tbody");
+      const billCountEl = document.getElementById("selected_hosp_bill_count");
       tbody.innerHTML = "";
       const q = (document.getElementById("bill_search")?.value || "").trim().toLowerCase();
       let list = hospitalInvoices[activeHospitalId] || [];
       if (q) list = list.filter(inv => (inv.patientName || "").toLowerCase().includes(q) || (inv.invoiceNo || "").toLowerCase().includes(q));
+      if (billCountEl) billCountEl.innerText = `${list.length} bill${list.length === 1 ? "" : "s"}`;
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">No invoices found for this hospital. Click "+ New Invoice" to create one.</td></tr>`;
         return;
@@ -1375,7 +1503,7 @@
       document.getElementById("in_orderDate").value = inv.orderDate || "";
       document.getElementById("in_pos").value = inv.pos || "";
       document.getElementById("in_posDate").value = inv.posDate || "";
-      document.getElementById("in_copyType").value = inv.copyType || "ORIGINAL FOR RECIPIENT";
+      document.getElementById("in_copyType").value = "ORIGINAL FOR RECIPIENT";
       document.getElementById("in_partyManualName").value = inv.patientName || "";
       document.getElementById("in_manualDetails").value = inv.manualDetails || "";
       document.getElementById("in_patient").value = inv.patientName || "";
@@ -1431,7 +1559,7 @@
         defaultHsn: document.getElementById("in_defaultHsn").value.trim() || "9954",
         extraHsn: document.getElementById("in_extraHsn").value.trim(),
         discount: parseFloat(document.getElementById("in_discount").value) || 0,
-        copyType: document.getElementById("in_copyType").value,
+        copyType: "ORIGINAL FOR RECIPIENT",
         grandTotal: parseFloat(document.getElementById("out_grand").innerText) || 0,
         items: items.map(({ _isOther, ...rest }) => rest)
       };
@@ -1536,7 +1664,7 @@
       document.getElementById("out_orderDate").innerText = document.getElementById("in_orderDate").value;
       document.getElementById("out_pos").innerText = document.getElementById("in_pos").value;
       document.getElementById("out_posDate").innerText = document.getElementById("in_posDate").value;
-      document.getElementById("out_copyType").innerText = document.getElementById("in_copyType").value;
+      document.getElementById("out_copyType").innerText = "ORIGINAL FOR RECIPIENT";
 
       const partyCol = document.getElementById("out_party_col");
       if (currentPartyMode === "manual") {
