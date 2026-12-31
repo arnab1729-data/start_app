@@ -12,7 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "billing.db")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
-CURRENT_VERSION = "1.4"
+CURRENT_VERSION = "1.5"
 VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
 
 # ==================== SUPABASE SYNC HELPERS ====================
@@ -75,6 +75,92 @@ def delete_bill_from_supabase(bill_id):
         print("Supabase delete error (offline?):", e)
         return False
 
+def push_hospital_to_supabase(hid, name, default_doctors=""):
+    """Notun hospital add/edit korle bill charai cloud-e push korbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return False
+
+    endpoint = f"{url}/rest/v1/hospitals"
+    payload = {
+        "id": str(hid),
+        "name": str(name),
+        "default_doctors": str(default_doctors),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=data, method="POST")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Prefer", "resolution=merge-duplicates")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status in (200, 201, 204)
+    except Exception as e:
+        print("Supabase hospital push error:", e)
+        return False
+
+def delete_hospital_from_supabase(hid):
+    """Hospital delete korle cloud thekeo delete korbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return False
+
+    endpoint = f"{url}/rest/v1/hospitals?id=eq.{hid}"
+    req = urllib.request.Request(endpoint, method="DELETE")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status in (200, 204)
+    except Exception as e:
+        print("Supabase hospital delete error:", e)
+        return False
+
+def sync_hospitals_from_supabase():
+    """Supabase-er hospitals table theke sob hospital pull kore local DB-te save korbe"""
+    cfg = load_supabase_config()
+    url = cfg.get("supabase_url", "").rstrip("/")
+    key = cfg.get("supabase_key", "")
+    if not url or not key:
+        return 0
+
+    endpoint = f"{url}/rest/v1/hospitals?select=*"
+    req = urllib.request.Request(endpoint, method="GET")
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print("Supabase hospital pull error:", e)
+        return 0
+
+    if not rows:
+        return 0
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    for r in rows:
+        hid = r.get("id")
+        if not hid:
+            continue
+        cursor.execute(
+            "INSERT OR REPLACE INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)",
+            (hid, r.get("name", ""), r.get("default_doctors", ""))
+        )
+    conn.commit()
+    conn.close()
+    return len(rows)
+
 def pull_bills_from_supabase():
     """Supabase theke sob latest bill niye asbe"""
     cfg = load_supabase_config()
@@ -117,7 +203,6 @@ def sync_pull_into_local_db():
         hosp_id = data.get("hospitalId", "h1")
         hosp_name = (row.get("hospital_name") or "").strip() or hosp_id
 
-        # FIX 1: Missing hospital auto-create kora local SQLite-e
         cursor.execute("SELECT id FROM hospitals WHERE id = ?", (hosp_id,))
         if not cursor.fetchone():
             cursor.execute(
@@ -378,12 +463,17 @@ def home():
 
 @app.get("/sync-now")
 def sync_now():
-    count = sync_pull_into_local_db()
-    return {"synced_bills": count, "message": f"{count} bill(s) synced from Supabase!"}
+    h_count = sync_hospitals_from_supabase()
+    b_count = sync_pull_into_local_db()
+    return {
+        "synced_hospitals": h_count,
+        "synced_bills": b_count,
+        "message": f"{h_count} hospital(s) & {b_count} bill(s) synced from Supabase!"
+    }
 
 @app.get("/hospitals")
 def get_hospitals():
-    # FIX 2: Bills Log khullei automatic Supabase theke hospital + bill pull hobe
+    sync_hospitals_from_supabase()
     sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -403,6 +493,10 @@ def add_hospital(h: HospitalPayload):
     cursor.execute("INSERT INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)", (hid, name, h.defaultDoctors.strip()))
     conn.commit()
     conn.close()
+
+    # Bill charai direct Supabase-e push
+    push_hospital_to_supabase(hid, name, h.defaultDoctors.strip())
+
     return {"message": "Hospital added!", "hospital": {"id": hid, "name": name, "defaultDoctors": h.defaultDoctors.strip()}}
 
 @app.put("/hospitals/{hospital_id}")
@@ -415,6 +509,10 @@ def update_hospital(hospital_id: str, h: HospitalPayload):
     cursor.execute("UPDATE hospitals SET name = ?, defaultDoctors = ? WHERE id = ?", (name, h.defaultDoctors.strip(), hospital_id))
     conn.commit()
     conn.close()
+
+    # Edit holeo Supabase-e push
+    push_hospital_to_supabase(hospital_id, name, h.defaultDoctors.strip())
+
     return {"message": "Hospital updated!", "hospital": {"id": hospital_id, "name": name, "defaultDoctors": h.defaultDoctors.strip()}}
 
 @app.delete("/hospitals/{hospital_id}")
@@ -430,10 +528,15 @@ def delete_hospital(hospital_id: str):
     cursor.execute("DELETE FROM hospitals WHERE id = ?", (hospital_id,))
     conn.commit()
     conn.close()
+
+    # Delete holeo Supabase theke delete
+    delete_hospital_from_supabase(hospital_id)
+
     return {"message": "Hospital deleted!"}
 
 @app.get("/invoices")
 def get_all_invoices():
+    sync_hospitals_from_supabase()
     sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -457,7 +560,6 @@ def get_all_invoices():
 
 @app.get("/invoices/{hospital_id}")
 def get_invoices(hospital_id: str):
-    # FIX 2: Specific hospital open korleo latest cloud bill pull hobe
     sync_pull_into_local_db()
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -517,6 +619,7 @@ def save_invoice(inv: Invoice):
     conn.commit()
     conn.close()
 
+    push_hospital_to_supabase(inv.hospitalId, hospital_name, "")
     push_bill_to_supabase(
         bill_id=inv.id,
         invoice_no=inv.invoiceNo,
