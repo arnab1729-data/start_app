@@ -12,7 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "billing.db")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
-CURRENT_VERSION = "1.3"
+CURRENT_VERSION = "1.7"
 VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
 
 # ==================== SUPABASE SYNC HELPERS ====================
@@ -48,10 +48,9 @@ def push_bill_to_supabase(bill_id, invoice_no, hospital_name, bill_date, total_a
     req.add_header("Prefer", "resolution=merge-duplicates")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return resp.status in (200, 201, 204)
-    except Exception as e:
-        print("Supabase bill push error:", e)
+    except Exception:
         return False
 
 def delete_bill_from_supabase(bill_id):
@@ -67,10 +66,9 @@ def delete_bill_from_supabase(bill_id):
     req.add_header("Authorization", f"Bearer {key}")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return resp.status in (200, 204)
-    except Exception as e:
-        print("Supabase bill delete error:", e)
+    except Exception:
         return False
 
 def push_hospital_to_supabase(hid, name, default_doctors=""):
@@ -95,10 +93,9 @@ def push_hospital_to_supabase(hid, name, default_doctors=""):
     req.add_header("Prefer", "resolution=merge-duplicates")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return resp.status in (200, 201, 204)
-    except Exception as e:
-        print("Supabase hospital push error:", e)
+    except Exception:
         return False
 
 def delete_hospital_from_supabase(hid):
@@ -114,10 +111,9 @@ def delete_hospital_from_supabase(hid):
     req.add_header("Authorization", f"Bearer {key}")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return resp.status in (200, 204)
-    except Exception as e:
-        print("Supabase hospital delete error:", e)
+    except Exception:
         return False
 
 def pull_hospitals_from_supabase():
@@ -125,7 +121,7 @@ def pull_hospitals_from_supabase():
     url = cfg.get("supabase_url", "").rstrip("/")
     key = cfg.get("supabase_key", "")
     if not url or not key:
-        return None  # None = offline/config missing
+        return None
 
     endpoint = f"{url}/rest/v1/hospitals?select=*"
     req = urllib.request.Request(endpoint, method="GET")
@@ -133,10 +129,9 @@ def pull_hospitals_from_supabase():
     req.add_header("Authorization", f"Bearer {key}")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        print("Supabase hospital pull error:", e)
+    except Exception:
         return None
 
 def pull_bills_from_supabase():
@@ -144,7 +139,7 @@ def pull_bills_from_supabase():
     url = cfg.get("supabase_url", "").rstrip("/")
     key = cfg.get("supabase_key", "")
     if not url or not key:
-        return None  # None = offline/config missing
+        return None
 
     endpoint = f"{url}/rest/v1/bills?select=*&order=updated_at.desc"
     req = urllib.request.Request(endpoint, method="GET")
@@ -152,17 +147,51 @@ def pull_bills_from_supabase():
     req.add_header("Authorization", f"Bearer {key}")
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        print("Supabase bill pull error:", e)
+    except Exception:
         return None
 
+def push_pending_local_data():
+    """Offline-e save kora sob pending hospital ar bill age cloud-e push korbe"""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    # Pending hospitals push
+    cursor.execute("SELECT id, name, defaultDoctors FROM hospitals WHERE synced = 0")
+    pending_hospitals = cursor.fetchall()
+    for hid, name, docs in pending_hospitals:
+        if push_hospital_to_supabase(hid, name, docs or ""):
+            cursor.execute("UPDATE hospitals SET synced = 1 WHERE id = ?", (hid,))
+
+    # Pending bills push
+    cursor.execute("""
+        SELECT id, hospitalId, invoiceNo, date, challanNo, challanDate, orderNo, orderDate,
+               pos, posDate, partyMode, patientName, manualDetails, admissionNo, bedNo, doctors,
+               taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json
+        FROM invoices WHERE synced = 0
+    """)
+    pending_bills = cursor.fetchall()
+    for r in pending_bills:
+        inv_dict = row_to_invoice(r)
+        cursor.execute("SELECT name FROM hospitals WHERE id = ?", (inv_dict["hospitalId"],))
+        h_row = cursor.fetchone()
+        h_name = h_row[0] if h_row else inv_dict["hospitalId"]
+        if push_bill_to_supabase(
+            inv_dict["id"], inv_dict["invoiceNo"], h_name,
+            inv_dict["date"], inv_dict["grandTotal"], inv_dict
+        ):
+            cursor.execute("UPDATE invoices SET synced = 1 WHERE id = ?", (inv_dict["id"],))
+
+    conn.commit()
+    conn.close()
+
 def sync_hospitals_from_supabase():
-    """True mirror sync for hospitals: Add, Edit & Delete"""
+    """Safe mirror sync for hospitals: pending offline hospital auto-push + delete protection"""
+    push_pending_local_data()
     rows = pull_hospitals_from_supabase()
     if rows is None:
-        return 0  # Offline hole local data delete korbo na
+        return 0
 
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -174,31 +203,32 @@ def sync_hospitals_from_supabase():
             continue
         remote_ids.add(hid)
         cursor.execute(
-            "INSERT OR REPLACE INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)",
+            "INSERT OR REPLACE INTO hospitals (id, name, defaultDoctors, synced) VALUES (?, ?, ?, 1)",
             (hid, r.get("name", ""), r.get("default_doctors", ""))
         )
 
-    # Mirror Delete: je hospital Supabase-e nei, seta local SQLite thekeo delete
+    # Mirror Delete: only synced=1 (never delete pending synced=0 offline hospitals)
     if remote_ids:
         placeholders = ",".join("?" for _ in remote_ids)
-        cursor.execute(f"DELETE FROM hospitals WHERE id NOT IN ({placeholders})", list(remote_ids))
+        cursor.execute(f"DELETE FROM hospitals WHERE synced = 1 AND id NOT IN ({placeholders})", list(remote_ids))
     else:
-        cursor.execute("DELETE FROM hospitals")
+        cursor.execute("DELETE FROM hospitals WHERE synced = 1")
 
     conn.commit()
     conn.close()
     return len(remote_ids)
 
 def sync_pull_into_local_db():
-    """True mirror sync for bills: Add, Edit & Delete"""
+    """Safe mirror sync for bills: pending offline bill auto-push + delete protection"""
+    push_pending_local_data()
     remote_bills = pull_bills_from_supabase()
     if remote_bills is None:
-        return 0  # Offline hole local data delete korbo na
+        return 0
 
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     remote_bill_ids = set()
-    synced = 0
+    synced_count = 0
 
     for row in remote_bills:
         data = row.get("data_json")
@@ -216,7 +246,7 @@ def sync_pull_into_local_db():
         cursor.execute("SELECT id FROM hospitals WHERE id = ?", (hosp_id,))
         if not cursor.fetchone():
             cursor.execute(
-                "INSERT OR IGNORE INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)",
+                "INSERT OR IGNORE INTO hospitals (id, name, defaultDoctors, synced) VALUES (?, ?, ?, 1)",
                 (hosp_id, hosp_name, "")
             )
 
@@ -224,8 +254,8 @@ def sync_pull_into_local_db():
             INSERT OR REPLACE INTO invoices
             (id, hospitalId, invoiceNo, date, challanNo, challanDate, orderNo, orderDate,
              pos, posDate, partyMode, patientName, manualDetails, admissionNo, bedNo, doctors,
-             taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json, synced)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         """, (
             inv_id, hosp_id, data.get("invoiceNo", ""), data.get("date", ""),
             data.get("challanNo", ""), data.get("challanDate", ""),
@@ -251,22 +281,26 @@ def sync_pull_into_local_db():
             f"LED-{inv_id}", hosp_id, data.get("date", ""), data.get("invoiceNo", ""),
             f"Tax Invoice - {party_label}", float(data.get("grandTotal", 0.0) or 0.0)
         ))
-        synced += 1
+        synced_count += 1
 
-    # Mirror Delete: je bill Supabase-e nei, seta local SQLite o ledger theke delete
-    if remote_bill_ids:
-        placeholders = ",".join("?" for _ in remote_bill_ids)
-        cursor.execute(f"DELETE FROM invoices WHERE id NOT IN ({placeholders})", list(remote_bill_ids))
-        remote_ledger_ids = [f"LED-{bid}" for bid in remote_bill_ids]
-        led_placeholders = ",".join("?" for _ in remote_ledger_ids)
-        cursor.execute(f"DELETE FROM ledger WHERE entryType = 'INVOICE' AND id NOT IN ({led_placeholders})", remote_ledger_ids)
+    # Mirror Delete: only synced=1 (never delete pending synced=0 offline bills)
+    cursor.execute("SELECT id FROM invoices WHERE synced = 0")
+    pending_ids = {r[0] for r in cursor.fetchall()}
+    keep_ids = remote_bill_ids | pending_ids
+
+    if keep_ids:
+        placeholders = ",".join("?" for _ in keep_ids)
+        cursor.execute(f"DELETE FROM invoices WHERE synced = 1 AND id NOT IN ({placeholders})", list(keep_ids))
+        keep_ledger_ids = [f"LED-{bid}" for bid in keep_ids]
+        led_placeholders = ",".join("?" for _ in keep_ledger_ids)
+        cursor.execute(f"DELETE FROM ledger WHERE entryType = 'INVOICE' AND id NOT IN ({led_placeholders})", keep_ledger_ids)
     else:
-        cursor.execute("DELETE FROM invoices")
+        cursor.execute("DELETE FROM invoices WHERE synced = 1")
         cursor.execute("DELETE FROM ledger WHERE entryType = 'INVOICE'")
 
     conn.commit()
     conn.close()
-    return synced
+    return synced_count
 
 # ==================== FASTAPI APP ====================
 app = FastAPI()
@@ -287,20 +321,15 @@ def init_db():
         CREATE TABLE IF NOT EXISTS hospitals (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            defaultDoctors TEXT DEFAULT ''
+            defaultDoctors TEXT DEFAULT '',
+            synced INTEGER DEFAULT 1
         )
     """)
 
-    cursor.execute("SELECT COUNT(*) FROM hospitals")
-    if cursor.fetchone()[0] == 0:
-        cursor.executemany(
-            "INSERT INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)",
-            [
-                ("h1", "BELLONA NURSING HOME & DIAGNOSTIC CENTRE PVT. LTD.", ""),
-                ("h2", "CMRI HOSPITAL", ""),
-                ("h3", "KOTHARI MEDICAL CENTRE", ""),
-            ]
-        )
+    try:
+        cursor.execute("ALTER TABLE hospitals ADD COLUMN synced INTEGER DEFAULT 1")
+    except sqlite3.OperationalError:
+        pass
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS invoices (
@@ -327,7 +356,8 @@ def init_db():
             discount REAL DEFAULT 0,
             copyType TEXT DEFAULT 'ORIGINAL FOR RECIPIENT',
             grandTotal REAL,
-            items_json TEXT
+            items_json TEXT,
+            synced INTEGER DEFAULT 1
         )
     """)
 
@@ -337,7 +367,8 @@ def init_db():
         "pos TEXT DEFAULT ''", "posDate TEXT DEFAULT ''",
         "partyMode TEXT DEFAULT 'patient'", "manualDetails TEXT DEFAULT ''",
         "defaultHsn TEXT DEFAULT '9954'", "extraHsn TEXT DEFAULT ''",
-        "discount REAL DEFAULT 0", "copyType TEXT DEFAULT 'ORIGINAL FOR RECIPIENT'"
+        "discount REAL DEFAULT 0", "copyType TEXT DEFAULT 'ORIGINAL FOR RECIPIENT'",
+        "synced INTEGER DEFAULT 1"
     ]:
         try:
             cursor.execute(f"ALTER TABLE invoices ADD COLUMN {col_def}")
@@ -485,13 +516,17 @@ def add_hospital(h: HospitalPayload):
     name = h.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Hospital name is required")
+    hid = f"h_{int(datetime.now().timestamp() * 1000)}"
+    pushed = push_hospital_to_supabase(hid, name, h.defaultDoctors.strip())
+
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    hid = f"h_{int(datetime.now().timestamp() * 1000)}"
-    cursor.execute("INSERT INTO hospitals (id, name, defaultDoctors) VALUES (?, ?, ?)", (hid, name, h.defaultDoctors.strip()))
+    cursor.execute(
+        "INSERT INTO hospitals (id, name, defaultDoctors, synced) VALUES (?, ?, ?, ?)",
+        (hid, name, h.defaultDoctors.strip(), 1 if pushed else 0)
+    )
     conn.commit()
     conn.close()
-    push_hospital_to_supabase(hid, name, h.defaultDoctors.strip())
     return {"message": "Hospital added!", "hospital": {"id": hid, "name": name, "defaultDoctors": h.defaultDoctors.strip()}}
 
 @app.put("/hospitals/{hospital_id}")
@@ -499,12 +534,16 @@ def update_hospital(hospital_id: str, h: HospitalPayload):
     name = h.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Hospital name is required")
+    pushed = push_hospital_to_supabase(hospital_id, name, h.defaultDoctors.strip())
+
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    cursor.execute("UPDATE hospitals SET name = ?, defaultDoctors = ? WHERE id = ?", (name, h.defaultDoctors.strip(), hospital_id))
+    cursor.execute(
+        "UPDATE hospitals SET name = ?, defaultDoctors = ?, synced = ? WHERE id = ?",
+        (name, h.defaultDoctors.strip(), 1 if pushed else 0, hospital_id)
+    )
     conn.commit()
     conn.close()
-    push_hospital_to_supabase(hospital_id, name, h.defaultDoctors.strip())
     return {"message": "Hospital updated!", "hospital": {"id": hospital_id, "name": name, "defaultDoctors": h.defaultDoctors.strip()}}
 
 @app.delete("/hospitals/{hospital_id}")
@@ -577,17 +616,35 @@ def save_invoice(inv: Invoice):
     if existing and existing[0]:
         adjust_stock_internal(cursor, json.loads(existing[0]), +1, existing[1] or "9954")
 
+    cursor.execute("SELECT name FROM hospitals WHERE id = ?", (inv.hospitalId,))
+    h_row = cursor.fetchone()
+    hospital_name = h_row[0] if h_row else inv.hospitalId
+
+    # Online thakle direct push, offline thakle synced=0 diye local-e safe save
+    pushed_h = push_hospital_to_supabase(inv.hospitalId, hospital_name, "")
+    pushed_b = push_bill_to_supabase(
+        bill_id=inv.id,
+        invoice_no=inv.invoiceNo,
+        hospital_name=hospital_name,
+        bill_date=inv.date,
+        total_amount=inv.grandTotal,
+        full_data_dict=inv.model_dump()
+    )
+    if pushed_h:
+        cursor.execute("UPDATE hospitals SET synced = 1 WHERE id = ?", (inv.hospitalId,))
+
     cursor.execute("""
         INSERT OR REPLACE INTO invoices
         (id, hospitalId, invoiceNo, date, challanNo, challanDate, orderNo, orderDate,
          pos, posDate, partyMode, patientName, manualDetails, admissionNo, bedNo, doctors,
-         taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         taxMode, gstRate, defaultHsn, extraHsn, discount, copyType, grandTotal, items_json, synced)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         inv.id, inv.hospitalId, inv.invoiceNo, inv.date, inv.challanNo, inv.challanDate,
         inv.orderNo, inv.orderDate, inv.pos, inv.posDate, inv.partyMode, inv.patientName,
         inv.manualDetails, inv.admissionNo, inv.bedNo, inv.doctors, inv.taxMode, inv.gstRate,
-        inv.defaultHsn, inv.extraHsn, inv.discount, inv.copyType, inv.grandTotal, json.dumps(inv.items)
+        inv.defaultHsn, inv.extraHsn, inv.discount, inv.copyType, inv.grandTotal, json.dumps(inv.items),
+        1 if pushed_b else 0
     ))
 
     adjust_stock_internal(cursor, inv.items, -1, inv.defaultHsn)
@@ -603,26 +660,14 @@ def save_invoice(inv: Invoice):
         f"Tax Invoice - {party_label}", inv.grandTotal
     ))
 
-    hospital_name = inv.hospitalId
-    cursor.execute("SELECT name FROM hospitals WHERE id = ?", (inv.hospitalId,))
-    h_row = cursor.fetchone()
-    if h_row:
-        hospital_name = h_row[0]
-
     conn.commit()
     conn.close()
 
-    push_hospital_to_supabase(inv.hospitalId, hospital_name, "")
-    push_bill_to_supabase(
-        bill_id=inv.id,
-        invoice_no=inv.invoiceNo,
-        hospital_name=hospital_name,
-        bill_date=inv.date,
-        total_amount=inv.grandTotal,
-        full_data_dict=inv.model_dump()
-    )
-
-    return {"message": "Invoice saved! Ledger, Stock & Cloud Sync updated.", "id": inv.id}
+    return {
+        "message": "Invoice saved & synced!" if pushed_b else "Invoice saved offline (will auto-sync when online).",
+        "id": inv.id,
+        "synced": pushed_b
+    }
 
 @app.delete("/invoices/{inv_id}")
 def delete_invoice(inv_id: str):
@@ -641,7 +686,7 @@ def delete_invoice(inv_id: str):
     conn.close()
 
     delete_bill_from_supabase(inv_id)
-    return {"message": "Invoice deleted, Ledger removed, Stock restored & Cloud synced!"}
+    return {"message": "Invoice deleted!"}
 
 @app.get("/ledger/{hospital_id}")
 def get_ledger(hospital_id: str):
@@ -726,7 +771,7 @@ def adjust_stock(entry: StockEntry):
 def check_update():
     try:
         req = urllib.request.Request(VERSION_JSON_URL, headers={"User-Agent": "ArnabBillingApp"})
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             remote = json.loads(resp.read().decode("utf-8"))
         remote_ver = str(remote.get("version", CURRENT_VERSION))
         if remote_ver != CURRENT_VERSION:
