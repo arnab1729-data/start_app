@@ -12,7 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "billing.db")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
-CURRENT_VERSION = "1.5"
+CURRENT_VERSION = "1.3"
 VERSION_JSON_URL = "https://raw.githubusercontent.com/arnab1729-data/start_app/main/version.json"
 
 # ==================== SUPABASE SYNC HELPERS ====================
